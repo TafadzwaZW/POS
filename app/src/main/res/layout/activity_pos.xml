@@ -36,7 +36,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:fontFamily="@font/sailec_regular"
-                android:text="@string/kasir"
+                android:text="@string/sale"
                 android:textColor="@color/white"
                 android:textSize="18sp"
                 android:textStyle="bold"
@@ -152,11 +152,12 @@
                     android:layout_height="wrap_content"
                     android:layout_margin="5dp"
                     android:layout_weight="1"
-                    android:background="@color/colorPrimary"
+                    android:background="@color/grey_10"
                     android:fontFamily="@font/sailec_regular"
                     android:padding="5dp"
                     android:text="@string/product_category"
-                    android:textColor="@color/white"
+                    android:textStyle="bold"
+                    android:textColor="@color/colorPrimary"
                     android:textSize="16sp" />
 
                 <com.balysv.materialripple.MaterialRippleLayout
@@ -172,14 +173,14 @@
                         android:layout_marginTop="5dp"
                         android:layout_marginBottom="5dp"
                         android:layout_weight="1"
-                        android:background="@color/colorPrimary"
+                        android:background="@color/grey_10"
                         android:fontFamily="@font/sailec_regular"
                         android:gravity="end"
                         android:paddingTop="5dp"
                         android:paddingEnd="20dp"
                         android:paddingBottom="5dp"
                         android:text="@string/reset"
-                        android:textColor="@color/white"
+                        android:textColor="@color/colorPrimary"
                         android:textSize="16sp"
                         tools:ignore="RtlSymmetry" />
                 </com.balysv.materialripple.MaterialRippleLayout>
@@ -196,11 +197,11 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_margin="5dp"
-                android:background="@color/colorPrimary"
+                android:background="@color/grey_10"
                 android:fontFamily="@font/sailec_regular"
                 android:padding="5dp"
                 android:text="@string/all_product"
-                android:textColor="@color/white"
+                android:textColor="@color/colorPrimary"
                 android:textSize="16sp" />
 
             <androidx.recyclerview.widget.RecyclerView

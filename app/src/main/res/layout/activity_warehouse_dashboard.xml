@@ -20,7 +20,7 @@
             android:id="@+id/dashboard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/skripsi"
+            android:text="@string/pos"
             android:textColor="@color/black"
             android:textSize="30sp"
             android:textStyle="bold" />
@@ -63,7 +63,7 @@
             android:layout_width="62dp"
             android:layout_height="62dp"
             android:layout_alignParentEnd="true"
-            android:src="@drawable/person"
+            android:src="@drawable/pos_logo_bg"
             tools:ignore="ContentDescription" />
 
     </RelativeLayout>
@@ -125,7 +125,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="12dp"
-                            android:text="@string/data"
+                            android:text="@string/products"
                             android:textColor="@color/black"
                             android:textSize="18sp"
                             android:textStyle="bold" />
@@ -222,21 +222,6 @@
 
             </GridLayout>
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center"
-                android:orientation="vertical"
-                android:padding="10dp">
-
-                <com.google.android.gms.ads.AdView
-                    android:id="@+id/adView"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    app:adSize="BANNER"
-                    app:adUnitId="@string/AdMob_Banner_Ads_ID" />
-
-            </LinearLayout>
 
         </LinearLayout>
 

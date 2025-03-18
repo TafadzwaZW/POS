@@ -1,0 +1,5 @@
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/cash" android:title="Cash Payment" />
+    <item android:id="@+id/ecocash" android:title="EcoCash" />
+    <item android:id="@+id/cash_n_ecocash" android:title="Cash + Ecocash" />
+</menu>

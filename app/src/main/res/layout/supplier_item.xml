@@ -37,7 +37,7 @@
                     android:layout_width="100dp"
                     android:layout_height="100dp"
                     android:layout_weight="1"
-                    android:contentDescription="@string/skripsi"
+                    android:contentDescription="@string/pos"
                     android:padding="10dp"
                     android:scaleType="centerCrop"
                     app:srcCompat="@drawable/supplier"

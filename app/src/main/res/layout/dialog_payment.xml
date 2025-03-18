@@ -65,6 +65,48 @@
                 android:layout_height="1dp"
                 android:background="@color/grey_10" />
 
+
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <EditText
+                    android:id="@+id/et_customer_name"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="3"
+                    android:ems="10"
+                    android:gravity="center"
+                    android:hint="Customer Name"
+                    android:importantForAutofill="no"
+                    android:textAlignment="center"
+                    android:padding="15dp"
+                    tools:ignore="RtlHardcoded" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <EditText
+                    android:id="@+id/et_phone_number"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="3"
+                    android:ems="10"
+                    android:gravity="center"
+                    android:hint="Phone Number"
+                    android:importantForAutofill="no"
+                    android:textAlignment="center"
+                    android:padding="15dp"
+                    tools:ignore="RtlHardcoded" />
+            </LinearLayout>
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
@@ -72,7 +114,7 @@
                 android:orientation="horizontal">
 
                 <TextView
-                    android:id="@+id/dialog_customer"
+                    android:id="@+id/dialog_currency"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="2dp"
@@ -80,12 +122,12 @@
                     android:fontFamily="@font/sailec_regular"
                     android:paddingLeft="15dp"
                     android:paddingRight="15dp"
-                    android:text="@string/walk_in_customer"
+                    android:text="USD"
                     android:textAppearance="@style/TextAppearance.AppCompat.Subhead"
                     android:textColor="@color/grey_60" />
 
                 <ImageButton
-                    android:id="@+id/img_select_customer"
+                    android:id="@+id/img_select_currency"
                     android:layout_width="?attr/actionBarSize"
                     android:layout_height="?attr/actionBarSize"
                     android:background="?attr/selectableItemBackgroundBorderless"
@@ -94,6 +136,7 @@
                     tools:ignore="ContentDescription" />
 
             </LinearLayout>
+
 
             <View
                 android:layout_width="match_parent"
@@ -107,7 +150,7 @@
                 android:orientation="horizontal">
 
                 <TextView
-                    android:id="@+id/dialog_order_type"
+                    android:id="@+id/dialog_payment_method"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="2dp"
@@ -115,7 +158,7 @@
                     android:fontFamily="@font/sailec_regular"
                     android:paddingLeft="15dp"
                     android:paddingRight="15dp"
-                    android:text="@string/pick_up"
+                    android:text="Cash Payment"
                     android:textAppearance="@style/TextAppearance.AppCompat.Subhead"
                     android:textColor="@color/grey_60" />
 
@@ -134,36 +177,6 @@
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
                 android:background="@color/grey_10" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:id="@+id/dialog_order_status"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="2dp"
-                    android:layout_weight="1"
-                    android:fontFamily="@font/sailec_regular"
-                    android:paddingLeft="15dp"
-                    android:paddingRight="15dp"
-                    android:text="@string/cash"
-                    android:textAppearance="@style/TextAppearance.AppCompat.Subhead"
-                    android:textColor="@color/grey_60" />
-
-                <ImageButton
-                    android:id="@+id/img_order_payment_method"
-                    android:layout_width="?attr/actionBarSize"
-                    android:layout_height="?attr/actionBarSize"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:tint="@color/grey_60"
-                    app:srcCompat="@drawable/ic_arrow_down"
-                    tools:ignore="ContentDescription" />
-
-            </LinearLayout>
 
             <View
                 android:layout_width="match_parent"
@@ -204,6 +217,42 @@
                 android:layout_height="1dp"
                 android:background="@color/grey_10" />
 
+<!--            <LinearLayout-->
+<!--                android:layout_width="match_parent"-->
+<!--                android:layout_height="match_parent"-->
+<!--                android:gravity="center_vertical"-->
+<!--                android:orientation="horizontal">-->
+
+<!--                <TextView-->
+<!--                    android:id="@+id/textCashPortion"-->
+<!--                    android:layout_width="wrap_content"-->
+<!--                    android:layout_height="wrap_content"-->
+<!--                    android:layout_weight="3"-->
+<!--                    android:fontFamily="@font/sailec_regular"-->
+<!--                    android:padding="15dp"-->
+<!--                    android:text="Cash Portion"-->
+<!--                    android:textSize="16sp" />-->
+
+<!--                <EditText-->
+<!--                    android:id="@+id/et_dialog_cash_portion"-->
+<!--                    android:layout_width="wrap_content"-->
+<!--                    android:layout_height="wrap_content"-->
+<!--                    android:ems="5"-->
+<!--                    android:gravity="right"-->
+<!--                    android:hint="@string/zero_zero_zero"-->
+<!--                    android:importantForAutofill="no"-->
+<!--                    android:inputType="number"-->
+<!--                    android:padding="15dp"-->
+<!--                    tools:ignore="RtlHardcoded" />-->
+
+<!--            </LinearLayout>-->
+
+
+<!--            <View-->
+<!--                android:layout_width="match_parent"-->
+<!--                android:layout_height="1dp"-->
+<!--                android:background="@color/grey_10" />-->
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
@@ -211,50 +260,19 @@
                 android:orientation="horizontal">
 
                 <TextView
-                    android:id="@+id/dialog_level_tax"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
+                    android:layout_weight="3"
                     android:fontFamily="@font/sailec_regular"
                     android:padding="15dp"
-                    android:text="@string/total_tax"
-                    android:textSize="18sp" />
-
-                <TextView
-                    android:id="@+id/dialog_text_total_tax"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:fontFamily="@font/sailec_regular"
-                    android:gravity="right"
-                    android:padding="15dp"
-                    android:text="@string/zero_zero"
-                    android:textSize="18sp"
-                    tools:ignore="RtlHardcoded" />
-
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:fontFamily="@font/sailec_regular"
-                    android:padding="15dp"
-                    android:text="@string/discount"
+                    android:text="Discount"
                     android:textSize="16sp" />
 
                 <EditText
                     android:id="@+id/et_dialog_discount"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:ems="10"
+                    android:ems="5"
                     android:gravity="right"
                     android:hint="@string/zero_zero_zero"
                     android:importantForAutofill="no"
@@ -276,7 +294,7 @@
                     android:layout_weight="1"
                     android:fontFamily="@font/sailec_regular"
                     android:padding="15dp"
-                    android:text="@string/total_price"
+                    android:text="Payment Amount"
                     android:textSize="18sp" />
 
                 <TextView

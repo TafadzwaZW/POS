@@ -1,0 +1,4 @@
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/usd" android:title="USD" />
+    <item android:id="@+id/zwg" android:title="ZWG" />
+</menu>

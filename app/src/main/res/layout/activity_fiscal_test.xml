@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/main"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    tools:context=".FiscalTestActivity">
+
+    <Button
+        android:id="@+id/btGetConfig"
+        android:layout_width="334dp"
+        android:layout_height="59dp"
+        android:layout_marginTop="32dp"
+        android:text="Get Config"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <Button
+        android:id="@+id/btGetStatus"
+        android:layout_width="334dp"
+        android:layout_height="59dp"
+        android:layout_marginTop="1dp"
+        android:text="Get Status"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="0.506"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/btGetConfig" />
+
+    <Button
+        android:id="@+id/btOpenDay"
+        android:layout_width="334dp"
+        android:layout_height="59dp"
+        android:layout_marginTop="1dp"
+        android:text="Open Fiscal Day"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="0.506"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/btGetStatus" />
+
+    <Button
+        android:id="@+id/btSubmitReceipt"
+        android:layout_width="334dp"
+        android:layout_height="59dp"
+        android:layout_marginTop="1dp"
+        android:text="Submit Receipt"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="0.506"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/btOpenDay" />
+
+    <Button
+        android:id="@+id/btCloseDay"
+        android:layout_width="334dp"
+        android:layout_height="59dp"
+        android:layout_marginTop="1dp"
+        android:text="Close Fiscal Day"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="0.506"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/btSubmitReceipt" />
+
+    <Button
+        android:id="@+id/btPing"
+        android:layout_width="334dp"
+        android:layout_height="59dp"
+        android:layout_marginTop="1dp"
+        android:text="Ping"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="0.506"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/btCloseDay" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>
