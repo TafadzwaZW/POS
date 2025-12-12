@@ -176,6 +176,30 @@
                 android:layout_marginEnd="35dp"
                 android:fontFamily="@font/sailec_regular"
                 android:padding="5dp"
+                android:text="Is Weighted?" />
+
+            <Spinner
+                android:id="@+id/sp_is_weighted"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="22dp"
+                android:layout_marginTop="5dp"
+                android:layout_marginEnd="35dp"
+                android:background="@drawable/round_border"
+                android:padding="8dp"
+                android:spinnerMode="dropdown"
+                android:entries="@array/is_weighted_options"
+                android:prompt="@string/is_weighted_prompt"
+                android:dropDownWidth="match_parent"
+                android:dropDownHeight="wrap_content"/>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="20dp"
+                android:layout_marginEnd="35dp"
+                android:fontFamily="@font/sailec_regular"
+                android:padding="5dp"
                 android:text="@string/product_price" />
 
             <EditText

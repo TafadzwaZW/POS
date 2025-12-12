@@ -7,6 +7,7 @@ import androidx.work.Worker;
 import androidx.work.WorkerParameters;
 
 import com.aa.pos.Configs;
+import com.aa.pos.transactions.TransactionManager;
 
 public class TransactionWorker extends Worker {
 
@@ -23,7 +24,8 @@ public class TransactionWorker extends Worker {
     }
 
     private void pushTransactionsToServer() {
-        Configs.logStaff("I am trying to push transactions in very 15min time");
+        Configs.logStaff("Below am pushing bulk transactions in very 15mins");
+        TransactionManager.getInstance().bulkUploadTransactions(getApplicationContext());
 //        Configs.loadSuppliers(getApplicationContext());
 
     }

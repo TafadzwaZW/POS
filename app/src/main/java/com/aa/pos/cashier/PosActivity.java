@@ -19,6 +19,8 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.aa.pos.CashierDashboard;
+import com.aa.pos.Configs;
+import com.aa.pos.DashboardActivity;
 import com.aa.pos.R;
 import com.aa.pos.adapter.PosProductAdapter;
 import com.aa.pos.adapter.ProductCategoryAdapter;
@@ -201,9 +203,12 @@ public class PosActivity extends AppCompatActivity {
 
     @Override
     public void onBackPressed() {
-        startActivity(new Intent(this, CashierDashboard.class));
+        String userType = Configs.getLoggedUserType(getApplicationContext());
+        if (userType.equals("Till Cashier")) {
+            startActivity(new Intent(this, CashierDashboard.class));
+        } else {
+            startActivity(new Intent(this, DashboardActivity.class));
+        }
         finish();
-
-        //super.onBackPressed();
     }
 }

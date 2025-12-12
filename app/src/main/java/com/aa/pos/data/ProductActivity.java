@@ -1,7 +1,5 @@
 package com.aa.pos.data;
 
-import static com.aa.pos.LoginActivity.item;
-
 import android.app.ProgressDialog;
 import android.content.Intent;
 import android.os.Bundle;
@@ -19,9 +17,10 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.aa.pos.CashierDashboard;
+import com.aa.pos.Configs;
 import com.aa.pos.DashboardActivity;
 import com.aa.pos.R;
-import com.aa.pos.WarehouseDashboard;
 import com.aa.pos.adapter.ProductAdapter;
 import com.aa.pos.database.DatabaseAccess;
 import com.aa.pos.database.DatabaseOpenHelper;
@@ -139,14 +138,14 @@ public class ProductActivity extends AppCompatActivity {
 
     @Override
     public void onBackPressed() {
-        if (item.equals("Warehouse")) {
-            startActivity(new Intent(this, WarehouseDashboard.class));
+        String userType = Configs.getLoggedUserType(getApplicationContext());
+        if (userType.equals("Cashier")) {
+            startActivity(new Intent(this, CashierDashboard.class));
         } else {
             startActivity(new Intent(this, DashboardActivity.class));
         }
         finish();
 
-        //super.onBackPressed();
     }
 
     public void folderChooser() {

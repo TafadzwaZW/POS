@@ -28,6 +28,8 @@ import com.aa.pos.database.DatabaseAccess;
 import es.dmoral.toasty.Toasty;
 
 public class Configs {
+    public static final String SERVER_IP = "197.221.242.114";
+    public static final String SERVER_PORT  = "8446";
     public static final String URL_SUPPLIERS = "supplier.json";
     public static final String URL_CATEGORIES  = "category.json";
     public static final String URL_UNITS  = "unit.json";
@@ -37,16 +39,40 @@ public class Configs {
     public static String customer_name;
 
 
+
+    public static final String URL_AUTHENTICATE_USER = "authenticate_user";
     public static final String URL_RESCUE_TRANSACTIONS = "api/save-rescue-transactions.json";
     public static final String URL_SAVING_TRANSACTIONS = "save-transactions/";
+    public static final String URL_SAVING_BULK_TRANSACTIONS = "save-bulk-transactions/";
+    public static final String DEVICE_ID = "22303";
 
 
 
     public static String createMainURL(Context context) {
         DatabaseAccess databaseAccess = DatabaseAccess.getInstance(context);
         databaseAccess.open();
-        String URL =  "http://" + databaseAccess.getSetting("host_ip") + ":" + databaseAccess.getSetting("host_port") + "/api/";
+        String URL =  "https://" + databaseAccess.getSetting("Server IP") + ":" + databaseAccess.getSetting("Server Port") + "/api/";
         return URL;
+    }
+
+    public static void updateReceiptCounters(Context context) {
+        DatabaseAccess dbAccess = DatabaseAccess.getInstance(context);
+        dbAccess.open();
+
+        // Update values
+        dbAccess.setSetting("receiptCounter", String.valueOf(Integer.parseInt(dbAccess.getSetting("receiptCounter")) + 1));
+        dbAccess.setSetting("globalReceiptNumber", String.valueOf(Integer.parseInt(dbAccess.getSetting("globalReceiptNumber")) + 1));
+        dbAccess.setSetting("invoiceNumber", String.valueOf(Integer.parseInt(dbAccess.getSetting("invoiceNumber")) + 1));
+
+    }
+
+
+    public static void loadAllDetails(Context context) {
+        Configs.loadSuppliers(context);
+        Configs.loadCategories(context);
+        Configs.loadUnits(context);
+        Configs.loadProducts(context);
+        Configs.loadSettings(context);
     }
 
     public static void loadSuppliers(Context context) {
@@ -115,7 +141,9 @@ public class Configs {
                     }
                 });
 
-        Volley.newRequestQueue(context).add(stringRequest);
+//        Volley.newRequestQueue(context).add(stringRequest);
+
+        Volley.newRequestQueue(context, new CustomHttpStack()).add(stringRequest);
         VolleySingleton.getInstance(context).getRequestQueue().getCache().remove(createMainURL(context) + URL_SUPPLIERS);
 
     }
@@ -140,21 +168,21 @@ public class Configs {
                                 // Getting category object from JSON array
                                 JSONObject category = array.getJSONObject(i);
 
-                                String uuid = category.getString("uuid");
+                                String id = category.getString("id");
                                 String name = category.getString("name");
 
                                 // Check if the category exists
                                 databaseAccess.open();
-                                if (!databaseAccess.isCategoryExists(uuid, name)) {
+                                if (!databaseAccess.isCategoryExists(id, name)) {
                                     // Add the category if it does not exist
-                                    if (databaseAccess.addCategory(uuid, name)) {
+                                    if (databaseAccess.addCategory(id, name)) {
                                         Configs.logStaff("Category added: " + name);
                                     } else {
                                         Toasty.error(context, R.string.failed, Toasty.LENGTH_SHORT).show();
                                     }
                                 } else {
                                     // Update the category if it exists
-                                    if (databaseAccess.updateCategory(uuid, name)) {
+                                    if (databaseAccess.updateCategory(id, name)) {
                                         Configs.logStaff("Category updated: " + name);
                                     } else {
                                         Toasty.error(context, R.string.failed, Toasty.LENGTH_SHORT).show();
@@ -177,7 +205,9 @@ public class Configs {
                     }
                 });
 
-        Volley.newRequestQueue(context).add(stringRequest);
+//        Volley.newRequestQueue(context).add(stringRequest);
+
+        Volley.newRequestQueue(context, new CustomHttpStack()).add(stringRequest);
         VolleySingleton.getInstance(context).getRequestQueue().getCache().remove(createMainURL(context) + URL_CATEGORIES);
     }
     public static void loadUnits(Context context) {
@@ -230,7 +260,8 @@ public class Configs {
                     }
                 });
 
-        Volley.newRequestQueue(context).add(stringRequest);
+//        Volley.newRequestQueue(context).add(stringRequest);
+        Volley.newRequestQueue(context, new CustomHttpStack()).add(stringRequest);
         VolleySingleton.getInstance(context).getRequestQueue().getCache().remove(createMainURL(context) + URL_CATEGORIES);
     }
     public static void loadProducts(Context context) {
@@ -251,13 +282,16 @@ public class Configs {
                                 // Get each product object from the JSON array
                                 JSONObject product = array.getJSONObject(i);
 
+                                logStaff(product.toString());
+                                String id = product.getString("id");
                                 String name = product.getString("name");
                                 String code = product.getString("code");
                                 String category = product.getString("category");
                                 String buy = product.getString("buy");
+                                String is_weighted = product.getString("is_weighted");
                                 String stock = product.getString("stock");
                                 String price = product.getString("price");
-                                String weightUnitId = product.getString("unit");
+                                String unitId = product.getString("unit");
                                 String lastUpdate = product.getString("last_update");
                                 String information = product.getString("information");
                                 String supplier = product.getString("supplier");
@@ -265,13 +299,24 @@ public class Configs {
                                 // Check if the product already exists
                                 databaseAccess.open();
                                 if (!databaseAccess.isProductExists(name, code)) {
-                                    if (databaseAccess.addProduct(name, code, category, buy, stock, price, weightUnitId, lastUpdate, information, supplier)) {
+                                    if (databaseAccess.addProduct(name, code, category, buy, String.valueOf(is_weighted), stock, price, unitId, lastUpdate, information, supplier)) {
                                         Configs.logStaff("Product added: " + name);
                                     } else {
                                         Toasty.error(context, R.string.failed, Toasty.LENGTH_SHORT).show();
                                     }
                                 } else {
                                     System.out.println("Product already exists: " + name);
+
+                                    if (is_weighted.equals("true")) {   // weighted product
+                                        double newStock = Double.parseDouble(stock);
+                                        boolean u = databaseAccess.updateProductStockWeight(name, newStock);
+                                        Configs.logStaff("Update " + name + " stock_weight: " + u);
+                                    } else {                  // discrete product
+                                        int newStock = (int) Double.parseDouble(stock); // safe cast
+                                        boolean u = databaseAccess.updateProductStock(name, newStock);
+                                        Configs.logStaff("Update " + name + " stock: " + u);
+                                    }
+
                                 }
                             }
 
@@ -291,7 +336,9 @@ public class Configs {
                     }
                 });
 
-        Volley.newRequestQueue(context).add(stringRequest);
+//        Volley.newRequestQueue(context).add(stringRequest);
+
+        Volley.newRequestQueue(context, new CustomHttpStack()).add(stringRequest);
         VolleySingleton.getInstance(context).getRequestQueue().getCache().remove(createMainURL(context) + URL_PRODUCTS);
     }
     public static void loadSettings(Context context) {
@@ -333,7 +380,9 @@ public class Configs {
                         System.out.println("Error, " + error);
                     }
                 });
-        Volley.newRequestQueue(context).add(stringRequest);
+//        Volley.newRequestQueue(context).add(stringRequest);
+
+        Volley.newRequestQueue(context, new CustomHttpStack()).add(stringRequest);
         VolleySingleton.getInstance(context).getRequestQueue().getCache().remove(createMainURL(context) + URL_SETTINGS);
     }
 
@@ -376,7 +425,7 @@ public class Configs {
 
     public static String getLoggedUserType(Context context) {
         SharedPreferences sharedPreferences = context.getSharedPreferences("Login", 0);
-        return sharedPreferences.getString("user", "");
+        return sharedPreferences.getString("role", "");
     }
 
 }

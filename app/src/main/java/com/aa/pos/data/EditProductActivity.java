@@ -3,6 +3,7 @@ package com.aa.pos.data;
 import android.annotation.SuppressLint;
 import android.app.AlertDialog;
 import android.content.Intent;
+import android.os.Build;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -33,46 +34,44 @@ import java.util.Objects;
 
 import es.dmoral.toasty.Toasty;
 
-/*
- * Created by Ahmad Abu Hasan on 07/10/2021
- */
 
 public class EditProductActivity extends AppCompatActivity {
 
-    @SuppressLint("StaticFieldLeak")
+
+    private EditText editText_Name;
     public static EditText editText_Code;
+    private ImageView imageView_ScanCode;
+    private EditText editText_Category;
+    private EditText editText_Buy;
+    private EditText editText_Stock;
+    private EditText editText_Price;
+//    private EditText editText_Total_Qty;   // kept in layout but not used for DB
+//    private EditText editText_Disc_Qty;    // kept in layout but not used for DB
+//    private EditText editText_Weight;      // kept in layout but not used for DB
+    private EditText editText_Weight_Unit;
+    private EditText editText_Last_Update;
+    private EditText editText_Information;
+    private EditText editText_Supplier;
 
-    ArrayAdapter<String> categoryAdapter;
-    List<String> categoryNames;
-    String selectedCategoryID;
-    ArrayAdapter<String> weightUnitAdapter;
-    List<String> weightUnitNames;
-    String selectedWeightUnitID;
-    ArrayAdapter<String> supplierAdapter;
-    List<String> supplierNames;
-    String selectedSupplierID;
+    private TextView textView_Edit_Product;
+    private TextView textView_Update_Product;
 
-    String productID;
+    private String productID;
 
-    EditText editText_Name;
-    EditText editText_Category;
-    EditText editText_Buy;
-    EditText editText_Stock;
-    EditText editText_Price;
-    EditText editText_Total_Qty;
-    EditText editText_Disc_Qty;
-    EditText editText_Weight;
-    EditText editText_Weight_Unit;
-    EditText editText_Last_Update;
-    EditText editText_Information;
-    EditText editText_Supplier;
+    private ArrayList<String> categoryNames;
+    private ArrayList<String> supplierNames;
+    private ArrayList<String> weightUnitNames;
 
-    ImageView imageView_ScanCode;
-    TextView textView_Edit_Product;
-    TextView textView_Update_Product;
+    private ArrayAdapter<String> categoryAdapter;
+    private ArrayAdapter<String> weightUnitAdapter;
+    private ArrayAdapter<String> supplierAdapter;
 
-    Calendar calendar;
-    SimpleDateFormat simpleDateFormat;
+    private String selectedCategoryID;
+    private String selectedWeightUnitID;
+    private String selectedSupplierID;
+
+    private Calendar calendar;
+    private SimpleDateFormat simpleDateFormat;
     private String datetime;
 
     @Override
@@ -84,374 +83,357 @@ public class EditProductActivity extends AppCompatActivity {
         getSupportActionBar().setDisplayHomeAsUpEnabled(true);
         getSupportActionBar().setTitle(R.string.product_details);
 
-        this.editText_Name = findViewById(R.id.et_product_name);
-        editText_Code = findViewById(R.id.et_product_code);
-        this.imageView_ScanCode = findViewById(R.id.img_scan_code);
-        this.editText_Category = findViewById(R.id.et_product_category);
-        this.editText_Buy = findViewById(R.id.et_buy);
-        this.editText_Stock = findViewById(R.id.et_product_stock);
-        this.editText_Price = findViewById(R.id.et_product_price);
-        this.editText_Total_Qty = findViewById(R.id.et_product_total_qty);
-        this.editText_Disc_Qty = findViewById(R.id.et_product_disc_qty);
-        this.editText_Weight = findViewById(R.id.et_product_weight);
-        this.editText_Weight_Unit = findViewById(R.id.et_product_weight_unit);
-        this.editText_Last_Update = findViewById(R.id.et_product_last_update);
-        this.editText_Information = findViewById(R.id.et_product_information);
-        this.editText_Supplier = findViewById(R.id.et_product_supplier);
-        this.textView_Edit_Product = findViewById(R.id.tv_edit_product);
-        this.textView_Update_Product = findViewById(R.id.tv_update_product);
+        initViews();
+        initDefaults();
 
         this.productID = getIntent().getExtras().getString(DatabaseOpenHelper.PRODUCT_ID);
 
-        this.editText_Name.setEnabled(false);
-        editText_Code.setEnabled(false);
-        this.imageView_ScanCode.setEnabled(false);
-        this.editText_Category.setEnabled(false);
-        this.editText_Buy.setEnabled(false);
-        this.editText_Stock.setEnabled(false);
-        this.editText_Price.setEnabled(false);
-        this.editText_Total_Qty.setEnabled(false);
-        this.editText_Disc_Qty.setEnabled(false);
-        this.editText_Weight.setEnabled(false);
-        this.editText_Weight_Unit.setEnabled(false);
-        this.editText_Last_Update.setEnabled(false);
-        this.editText_Information.setEnabled(false);
-        this.editText_Supplier.setEnabled(false);
+        imageView_ScanCode.setOnClickListener(v ->
+                startActivity(new Intent(EditProductActivity.this, EditProductScannerViewActivity.class))
+        );
 
-        this.imageView_ScanCode.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                EditProductActivity.this.startActivity(new Intent(EditProductActivity.this, EditProductScannerViewActivity.class));
-            }
-        });
-
-        this.categoryNames = new ArrayList();
-        this.supplierNames = new ArrayList();
-        this.weightUnitNames = new ArrayList();
+        categoryNames = new ArrayList<>();
+        supplierNames = new ArrayList<>();
+        weightUnitNames = new ArrayList<>();
 
         DatabaseAccess databaseAccess = DatabaseAccess.getInstance(this);
         databaseAccess.open();
+
+        // Load product data
         List<HashMap<String, String>> productData = databaseAccess.getProductsInfo(this.productID);
 
-        String product_name = productData.get(0).get(DatabaseOpenHelper.PRODUCT_NAME);
-        String product_code = productData.get(0).get(DatabaseOpenHelper.PRODUCT_CODE);
-        String product_category_id = productData.get(0).get(DatabaseOpenHelper.PRODUCT_CATEGORY);
-        String product_buy = productData.get(0).get(DatabaseOpenHelper.PRODUCT_BUY);
-        String product_stock = productData.get(0).get(DatabaseOpenHelper.PRODUCT_STOCK);
-        String product_price = productData.get(0).get(DatabaseOpenHelper.PRODUCT_PRICE);
-        String product_total_qty = productData.get(0).get(DatabaseOpenHelper.PRODUCT_TOTAL_QTY);
-        String product_disc_qty = productData.get(0).get(DatabaseOpenHelper.PRODUCT_DISC_QTY);
-        String product_weight = productData.get(0).get(DatabaseOpenHelper.PRODUCT_WEIGHT);
-        String product_weight_unit_id = productData.get(0).get(DatabaseOpenHelper.PRODUCT_WEIGHT_UNIT_ID);
-        String product_last_update = productData.get(0).get(DatabaseOpenHelper.PRODUCT_LAST_UPDATE);
-        String product_information = productData.get(0).get(DatabaseOpenHelper.PRODUCT_INFORMATION);
-        String product_supplier_id = productData.get(0).get(DatabaseOpenHelper.PRODUCT_SUPPLIER);
+        if (productData == null || productData.isEmpty()) {
+            Toasty.error(this, R.string.failed, Toasty.LENGTH_SHORT).show();
+            finish();
+            return;
+        }
 
-        this.editText_Name.setText(product_name);
+        HashMap<String, String> product = productData.get(0);
+
+        String product_name = product.get(DatabaseOpenHelper.PRODUCT_NAME);
+        String product_code = product.get(DatabaseOpenHelper.PRODUCT_CODE);
+        String product_category_id = product.get(DatabaseOpenHelper.PRODUCT_CATEGORY);
+        String product_buy = product.get(DatabaseOpenHelper.PRODUCT_BUY);
+        String product_stock = product.get(DatabaseOpenHelper.PRODUCT_STOCK);
+        String product_price = product.get(DatabaseOpenHelper.PRODUCT_PRICE);
+        String product_unit_id = product.get(DatabaseOpenHelper.PRODUCT_UNIT_ID);
+        String product_last_update = product.get(DatabaseOpenHelper.PRODUCT_LAST_UPDATE);
+        String product_information = product.get(DatabaseOpenHelper.PRODUCT_INFORMATION);
+        String product_supplier_id = product.get(DatabaseOpenHelper.PRODUCT_SUPPLIER);
+
+        // Debug logs
+        System.out.println("product_name: " + product_name);
+        System.out.println("product_code: " + product_code);
+        System.out.println("product_category_id: " + product_category_id);
+        System.out.println("product_buy: " + product_buy);
+        System.out.println("product_stock: " + product_stock);
+        System.out.println("product_price: " + product_price);
+        System.out.println("product_weight_unit_id: " + product_unit_id);
+        System.out.println("product_last_update: " + product_last_update);
+        System.out.println("product_information: " + product_information);
+        System.out.println("product_supplier_id: " + product_supplier_id);
+
+        // Populate UI
+        editText_Name.setText(product_name);
         editText_Code.setText(product_code);
         databaseAccess.open();
-        this.editText_Category.setText(databaseAccess.getCategoryName(product_category_id));
-        this.editText_Buy.setText(product_buy);
-        this.editText_Stock.setText(product_stock);
-        this.editText_Price.setText(product_price);
-        this.editText_Total_Qty.setText(product_total_qty);
-        this.editText_Disc_Qty.setText(product_disc_qty);
-        this.editText_Weight.setText(product_weight);
+        editText_Category.setText(databaseAccess.getCategoryName(product_category_id));
+        editText_Buy.setText(product_buy);
+        editText_Stock.setText(product_stock);
+        editText_Price.setText(product_price);
         databaseAccess.open();
-        this.editText_Weight_Unit.setText(databaseAccess.getWeightUnitName(product_weight_unit_id));
-        this.editText_Last_Update.setText(product_last_update);
-        this.editText_Information.setText(product_information);
+        editText_Weight_Unit.setText(databaseAccess.getWeightUnitName(product_unit_id));
+        editText_Last_Update.setText(product_last_update);
+        editText_Information.setText(product_information);
         databaseAccess.open();
-        this.editText_Supplier.setText(databaseAccess.getSupplierName(product_supplier_id));
+        editText_Supplier.setText(databaseAccess.getSupplierName(product_supplier_id));
 
-        this.selectedCategoryID = product_category_id;
-        this.selectedWeightUnitID = product_weight_unit_id;
-        this.selectedSupplierID = product_supplier_id;
+        // Persist current IDs
+        selectedCategoryID = product_category_id;
+        selectedWeightUnitID = product_unit_id;  // IMPORTANT FIX
+        selectedSupplierID = product_supplier_id;
 
+        // Load dropdown data
         databaseAccess.open();
         final List<HashMap<String, String>> productCategory = databaseAccess.getProductCategory();
-        int i = 0;
-        while (i < productCategory.size()) {
-            DatabaseAccess databaseAccess1 = databaseAccess;
-            this.categoryNames.add(productCategory.get(i).get(DatabaseOpenHelper.CATEGORY_NAME));
-            i++;
-            databaseAccess = databaseAccess1;
+        for (HashMap<String, String> cat : productCategory) {
+            categoryNames.add(cat.get(DatabaseOpenHelper.CATEGORY_NAME));
         }
-
         databaseAccess.open();
+
         final List<HashMap<String, String>> weightUnit = databaseAccess.getWeightUnit();
-        for (int i1 = 0; i1 < weightUnit.size(); i1++) {
-            this.weightUnitNames.add(weightUnit.get(i1).get(DatabaseOpenHelper.WEIGHT_UNIT));
+        for (HashMap<String, String> w : weightUnit) {
+            weightUnitNames.add(w.get(DatabaseOpenHelper.WEIGHT_UNIT));
         }
-
         databaseAccess.open();
+
         final List<HashMap<String, String>> productSupplier = databaseAccess.getProductSupplier();
-        for (int i2 = 0; i2 < productSupplier.size(); i2++) {
-            this.supplierNames.add(productSupplier.get(i2).get(DatabaseOpenHelper.SUPPLIER_NAME));
+        for (HashMap<String, String> s : productSupplier) {
+            supplierNames.add(s.get(DatabaseOpenHelper.SUPPLIER_NAME));
         }
 
-        this.editText_Category.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                EditProductActivity.this.categoryAdapter = new ArrayAdapter<>(EditProductActivity.this, android.R.layout.simple_list_item_1);
-                EditProductActivity.this.categoryAdapter.addAll(EditProductActivity.this.categoryNames);
-                AlertDialog.Builder dialog = new AlertDialog.Builder(EditProductActivity.this);
-                View dialogView = EditProductActivity.this.getLayoutInflater().inflate(R.layout.dialog_list_search, null);
-                dialog.setView(dialogView);
-                dialog.setCancelable(false);
-                ListView dialog_list = dialogView.findViewById(R.id.dialog_list);
-                ((TextView) dialogView.findViewById(R.id.dialog_title)).setText(R.string.product_category);
-                dialog_list.setVerticalScrollBarEnabled(true);
-                dialog_list.setAdapter(EditProductActivity.this.categoryAdapter);
-                ((EditText) dialogView.findViewById(R.id.dialog_input)).addTextChangedListener(new TextWatcher() {
-                    @Override
-                    public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+        databaseAccess.close();
 
-                    }
-
-                    @Override
-                    public void onTextChanged(CharSequence s, int start, int before, int count) {
-                        EditProductActivity.this.categoryAdapter.getFilter().filter(s);
-                    }
-
-                    @Override
-                    public void afterTextChanged(Editable s) {
-
-                    }
-                });
-                final AlertDialog alertDialog = dialog.create();
-                dialogView.findViewById(R.id.dialog_button).setOnClickListener(new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        alertDialog.dismiss();
-                    }
-                });
-                alertDialog.show();
-                dialog_list.setOnItemClickListener(new AdapterView.OnItemClickListener() {
-                    @Override
-                    public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
-                        alertDialog.dismiss();
-                        String selectedItem = EditProductActivity.this.categoryAdapter.getItem(position);
+        // Category selection
+        editText_Category.setOnClickListener(v -> {
+            showSelectionDialog(
+                    getString(R.string.product_category),
+                    categoryNames,
+                    selectedItem -> {
+                        editText_Category.setText(selectedItem);
                         String category_id = "0";
-                        EditProductActivity.this.editText_Category.setText(selectedItem);
-                        for (int i = 0; i < EditProductActivity.this.categoryNames.size(); i++) {
-                            if (EditProductActivity.this.categoryNames.get(i).equalsIgnoreCase(selectedItem)) {
-                                category_id = (String) ((HashMap) productCategory.get(i)).get(DatabaseOpenHelper.CATEGORY_ID);
+                        for (int i = 0; i < categoryNames.size(); i++) {
+                            if (categoryNames.get(i).equalsIgnoreCase(selectedItem)) {
+                                category_id = productCategory.get(i).get(DatabaseOpenHelper.CATEGORY_ID);
+                                break;
                             }
                         }
-                        EditProductActivity.this.selectedCategoryID = category_id;
+                        selectedCategoryID = category_id;
                         Log.d(DatabaseOpenHelper.CATEGORY_ID, category_id);
                     }
-                });
-            }
+            );
         });
 
-        this.editText_Weight_Unit.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                EditProductActivity.this.weightUnitAdapter = new ArrayAdapter<>(EditProductActivity.this, android.R.layout.simple_list_item_1);
-                EditProductActivity.this.weightUnitAdapter.addAll(EditProductActivity.this.weightUnitNames);
-                AlertDialog.Builder dialog = new AlertDialog.Builder(EditProductActivity.this);
-                View dialogView = EditProductActivity.this.getLayoutInflater().inflate(R.layout.dialog_list_search, null);
-                dialog.setView(dialogView);
-                dialog.setCancelable(false);
-                ListView dialog_list = dialogView.findViewById(R.id.dialog_list);
-                ((TextView) dialogView.findViewById(R.id.dialog_title)).setText(R.string.product_weight_unit);
-                dialog_list.setVerticalScrollBarEnabled(true);
-                dialog_list.setAdapter(EditProductActivity.this.weightUnitAdapter);
-                ((EditText) dialogView.findViewById(R.id.dialog_input)).addTextChangedListener(new TextWatcher() {
-                    @Override
-                    public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-
-                    }
-
-                    @Override
-                    public void onTextChanged(CharSequence s, int start, int before, int count) {
-                        EditProductActivity.this.weightUnitAdapter.getFilter().filter(s);
-
-                    }
-
-                    @Override
-                    public void afterTextChanged(Editable s) {
-
-                    }
-                });
-                final AlertDialog alertDialog = dialog.create();
-                dialogView.findViewById(R.id.dialog_button).setOnClickListener(new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        alertDialog.dismiss();
-                    }
-                });
-                alertDialog.show();
-                dialog_list.setOnItemClickListener(new AdapterView.OnItemClickListener() {
-                    @Override
-                    public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
-                        alertDialog.dismiss();
-                        String selectedItem = EditProductActivity.this.weightUnitAdapter.getItem(position);
+        // Weight unit selection
+        editText_Weight_Unit.setOnClickListener(v -> {
+            showSelectionDialog(
+                    getString(R.string.product_weight_unit),
+                    weightUnitNames,
+                    selectedItem -> {
+                        editText_Weight_Unit.setText(selectedItem);
                         String weight_unit_id = "0";
-                        EditProductActivity.this.editText_Weight_Unit.setText(selectedItem);
-                        for (int i = 0; i < EditProductActivity.this.weightUnitNames.size(); i++) {
-                            if (EditProductActivity.this.weightUnitNames.get(i).equalsIgnoreCase(selectedItem)) {
-                                weight_unit_id = (String) ((HashMap) weightUnit.get(i)).get(DatabaseOpenHelper.WEIGHT_ID);
+                        for (int i = 0; i < weightUnitNames.size(); i++) {
+                            if (weightUnitNames.get(i).equalsIgnoreCase(selectedItem)) {
+                                weight_unit_id = weightUnit.get(i).get(DatabaseOpenHelper.WEIGHT_ID);
+                                break;
                             }
                         }
-                        EditProductActivity.this.selectedWeightUnitID = weight_unit_id;
-                        Log.d(DatabaseOpenHelper.WEIGHT_UNIT, EditProductActivity.this.selectedWeightUnitID);
+                        selectedWeightUnitID = weight_unit_id;
+                        Log.d(DatabaseOpenHelper.WEIGHT_UNIT, selectedWeightUnitID);
                     }
-                });
-            }
+            );
         });
 
-        this.editText_Supplier.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                EditProductActivity.this.supplierAdapter = new ArrayAdapter<>(EditProductActivity.this, android.R.layout.simple_list_item_1);
-                EditProductActivity.this.supplierAdapter.addAll(EditProductActivity.this.supplierNames);
-                AlertDialog.Builder dialog = new AlertDialog.Builder(EditProductActivity.this);
-                View dialogView = EditProductActivity.this.getLayoutInflater().inflate(R.layout.dialog_list_search, null);
-                dialog.setView(dialogView);
-                dialog.setCancelable(false);
-                ListView dialog_list = dialogView.findViewById(R.id.dialog_list);
-                ((TextView) dialogView.findViewById(R.id.dialog_title)).setText(R.string.suppliers);
-                dialog_list.setVerticalScrollBarEnabled(true);
-                dialog_list.setAdapter(EditProductActivity.this.supplierAdapter);
-                ((EditText) dialogView.findViewById(R.id.dialog_input)).addTextChangedListener(new TextWatcher() {
-                    @Override
-                    public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-
-                    }
-
-                    @Override
-                    public void onTextChanged(CharSequence s, int start, int before, int count) {
-                        EditProductActivity.this.supplierAdapter.getFilter().filter(s);
-                    }
-
-                    @Override
-                    public void afterTextChanged(Editable s) {
-
-                    }
-                });
-                final AlertDialog alertDialog = dialog.create();
-                ((Button) dialogView.findViewById(R.id.dialog_button)).setOnClickListener(new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        alertDialog.dismiss();
-                    }
-                });
-                alertDialog.show();
-                dialog_list.setOnItemClickListener(new AdapterView.OnItemClickListener() {
-                    @Override
-                    public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
-                        alertDialog.dismiss();
-                        String selectedItem = EditProductActivity.this.supplierAdapter.getItem(position);
+        // Supplier selection
+        editText_Supplier.setOnClickListener(v -> {
+            showSelectionDialog(
+                    getString(R.string.suppliers),
+                    supplierNames,
+                    selectedItem -> {
+                        editText_Supplier.setText(selectedItem);
                         String supplier_id = "0";
-                        EditProductActivity.this.editText_Supplier.setText(selectedItem);
-                        for (int i = 0; i < EditProductActivity.this.supplierNames.size(); i++) {
-                            if (EditProductActivity.this.supplierNames.get(i).equalsIgnoreCase(selectedItem)) {
-                                supplier_id = (String) ((HashMap) productSupplier.get(i)).get(DatabaseOpenHelper.SUPPLIER_ID);
+                        for (int i = 0; i < supplierNames.size(); i++) {
+                            if (supplierNames.get(i).equalsIgnoreCase(selectedItem)) {
+                                supplier_id = productSupplier.get(i).get(DatabaseOpenHelper.SUPPLIER_ID);
+                                break;
                             }
                         }
-                        EditProductActivity.this.selectedSupplierID = supplier_id;
+                        selectedSupplierID = supplier_id;
                     }
-                });
-            }
+            );
         });
 
-        this.textView_Edit_Product.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                getSupportActionBar().setTitle(R.string.edit_product);
+        // Enable edit mode
+        textView_Edit_Product.setOnClickListener(v -> {
+            getSupportActionBar().setTitle(R.string.edit_product);
 
-                EditProductActivity.this.editText_Name.setEnabled(true);
-                EditProductActivity.editText_Code.setEnabled(true);
-                EditProductActivity.this.imageView_ScanCode.setEnabled(true);
-                EditProductActivity.this.editText_Category.setEnabled(true);
-                EditProductActivity.this.editText_Buy.setEnabled(true);
-                EditProductActivity.this.editText_Stock.setEnabled(true);
-                EditProductActivity.this.editText_Price.setEnabled(true);
-                EditProductActivity.this.editText_Total_Qty.setEnabled(true);
-                EditProductActivity.this.editText_Disc_Qty.setEnabled(true);
-                EditProductActivity.this.editText_Weight.setEnabled(true);
-                EditProductActivity.this.editText_Weight_Unit.setEnabled(true);
-                EditProductActivity.this.editText_Last_Update.setEnabled(false);
-                EditProductActivity.this.editText_Information.setEnabled(true);
-                EditProductActivity.this.editText_Supplier.setEnabled(true);
+            setEditable(true);
+            // Last update should not be manually editable
+            editText_Last_Update.setEnabled(false);
 
-                EditProductActivity.this.editText_Name.setTextColor(SupportMenu.CATEGORY_MASK);
-                EditProductActivity.editText_Code.setTextColor(SupportMenu.CATEGORY_MASK);
-                EditProductActivity.this.editText_Category.setTextColor(SupportMenu.CATEGORY_MASK);
-                EditProductActivity.this.editText_Buy.setTextColor(SupportMenu.CATEGORY_MASK);
-                EditProductActivity.this.editText_Stock.setTextColor(SupportMenu.CATEGORY_MASK);
-                EditProductActivity.this.editText_Price.setTextColor(SupportMenu.CATEGORY_MASK);
-                EditProductActivity.this.editText_Total_Qty.setTextColor(SupportMenu.CATEGORY_MASK);
-                EditProductActivity.this.editText_Disc_Qty.setTextColor(SupportMenu.CATEGORY_MASK);
-                EditProductActivity.this.editText_Weight.setTextColor(SupportMenu.CATEGORY_MASK);
-                EditProductActivity.this.editText_Weight_Unit.setTextColor(SupportMenu.CATEGORY_MASK);
-                EditProductActivity.this.editText_Last_Update.setTextColor(SupportMenu.CATEGORY_MASK);
-                EditProductActivity.this.editText_Information.setTextColor(SupportMenu.CATEGORY_MASK);
-                EditProductActivity.this.editText_Supplier.setTextColor(SupportMenu.CATEGORY_MASK);
+            setTextColor(SupportMenu.CATEGORY_MASK);
 
-                EditProductActivity.this.textView_Edit_Product.setVisibility(View.GONE);
-                EditProductActivity.this.textView_Update_Product.setVisibility(View.VISIBLE);
-            }
+            textView_Edit_Product.setVisibility(View.GONE);
+            textView_Update_Product.setVisibility(View.VISIBLE);
         });
 
-        this.textView_Update_Product.setOnClickListener(new View.OnClickListener() {
-            @SuppressLint("SimpleDateFormat")
-            @Override
-            public void onClick(View v) {
-                calendar = Calendar.getInstance();
-                simpleDateFormat = new SimpleDateFormat("dd/MM/yyyy - HH:mm:ss");
-                datetime = simpleDateFormat.format(calendar.getTime());
+        // Handle update
+        textView_Update_Product.setOnClickListener(v -> {
+            calendar = Calendar.getInstance();
+            simpleDateFormat = new SimpleDateFormat("dd/MM/yyyy - HH:mm:ss");
+            datetime = simpleDateFormat.format(calendar.getTime());
 
-                String product_name = EditProductActivity.this.editText_Name.getText().toString();
-                String product_code = EditProductActivity.editText_Code.getText().toString();
-                String product_category_id = EditProductActivity.this.selectedCategoryID;
-                String product_buy = EditProductActivity.this.editText_Buy.getText().toString();
-                String product_stock = EditProductActivity.this.editText_Stock.getText().toString();
-                String product_price = EditProductActivity.this.editText_Price.getText().toString();
-                String product_total_qty = EditProductActivity.this.editText_Total_Qty.getText().toString();
-                String product_disc_qty = EditProductActivity.this.editText_Disc_Qty.getText().toString();
-                String product_weight = EditProductActivity.this.editText_Weight.getText().toString();
-                String product_weight_unit_id = EditProductActivity.this.selectedWeightUnitID;
-                String product_last_update = EditProductActivity.this.datetime;
-                String product_information = EditProductActivity.this.editText_Information.getText().toString();
-                String product_supplier_id = EditProductActivity.this.selectedSupplierID;
+            String updated_product_name = editText_Name.getText().toString().trim();
+            String updated_product_code = editText_Code.getText().toString().trim();
+            String updated_category_id = selectedCategoryID;
+            String updated_buy = editText_Buy.getText().toString().trim();
+            String updated_stock = editText_Stock.getText().toString().trim();
+            String updated_price = editText_Price.getText().toString().trim();
+            String updated_weight_unit_id = selectedWeightUnitID;
+            String updated_last_update = datetime;
+            String updated_information = editText_Information.getText().toString().trim();
+            String updated_supplier_id = selectedSupplierID;
 
-                if (product_name.isEmpty()) {
-                    EditProductActivity.this.editText_Name.setError(EditProductActivity.this.getString(R.string.product_name_cannot_be_empty));
-                    EditProductActivity.this.editText_Name.requestFocus();
-                } else if (product_category_id.isEmpty()) {
-                    EditProductActivity.this.editText_Category.setError(EditProductActivity.this.getString(R.string.product_category_cannot_be_empty));
-                    EditProductActivity.this.editText_Category.requestFocus();
-                } else if (product_stock.isEmpty()) {
-                    EditProductActivity.this.editText_Stock.setError(EditProductActivity.this.getString(R.string.product_stock_cannot_be_empty));
-                    EditProductActivity.this.editText_Stock.requestFocus();
-                } else if (product_price.isEmpty()) {
-                    EditProductActivity.this.editText_Price.setError(EditProductActivity.this.getString(R.string.product_price_cannot_be_empty));
-                    EditProductActivity.this.editText_Price.requestFocus();
-                } else if (product_weight.isEmpty()) {
-                    EditProductActivity.this.editText_Weight.setError(EditProductActivity.this.getString(R.string.product_weight_cannot_be_empty));
-                    EditProductActivity.this.editText_Weight.requestFocus();
-                } else if (product_supplier_id.isEmpty()) {
-                    EditProductActivity.this.editText_Supplier.setError(EditProductActivity.this.getString(R.string.product_supplier_cannot_be_empty));
-                    EditProductActivity.this.editText_Supplier.requestFocus();
-                } else {
-                    DatabaseAccess databaseAccess = DatabaseAccess.getInstance(EditProductActivity.this);
-                    databaseAccess.open();
-                    if (databaseAccess.updateProduct(product_name, product_code, product_category_id, product_buy, product_stock, product_price, product_total_qty, product_disc_qty, product_weight, product_weight_unit_id, product_last_update, product_information, product_supplier_id, EditProductActivity.this.productID)) {
-                        Toasty.success(EditProductActivity.this, R.string.update_successfully, Toasty.LENGTH_SHORT).show();
-                        Intent intent = new Intent(EditProductActivity.this, ProductActivity.class);
-                        EditProductActivity.this.startActivity(intent);
-                        return;
-                    }
-                    Toasty.error(EditProductActivity.this, R.string.failed, Toasty.LENGTH_SHORT).show();
-                }
+            if (updated_product_name.isEmpty()) {
+                editText_Name.setError(getString(R.string.product_name_cannot_be_empty));
+                editText_Name.requestFocus();
+                return;
+            }
+
+            if (updated_category_id == null || updated_category_id.isEmpty() || "0".equals(updated_category_id)) {
+                editText_Category.setError(getString(R.string.product_category_cannot_be_empty));
+                editText_Category.requestFocus();
+                return;
+            }
+
+            if (updated_stock.isEmpty()) {
+                editText_Stock.setError(getString(R.string.product_stock_cannot_be_empty));
+                editText_Stock.requestFocus();
+                return;
+            }
+
+            if (updated_price.isEmpty()) {
+                editText_Price.setError(getString(R.string.product_price_cannot_be_empty));
+                editText_Price.requestFocus();
+                return;
+            }
+
+            if (updated_supplier_id == null || updated_supplier_id.isEmpty() || "0".equals(updated_supplier_id)) {
+                editText_Supplier.setError(getString(R.string.product_supplier_cannot_be_empty));
+                editText_Supplier.requestFocus();
+                return;
+            }
+
+            DatabaseAccess da = DatabaseAccess.getInstance(EditProductActivity.this);
+            da.open();
+
+            // Since we're in Option A, we no longer pass total_qty, disc_qty, or weight
+            boolean updated = da.updateProduct(
+                    updated_product_name,
+                    updated_product_code,
+                    updated_category_id,
+                    updated_buy,
+                    updated_stock,
+                    updated_price,
+                    null,  // total_qty removed
+                    null,  // disc_qty removed
+                    null,  // weight removed
+                    updated_weight_unit_id,
+                    updated_last_update,
+                    updated_information,
+                    updated_supplier_id,
+                    EditProductActivity.this.productID
+            );
+
+            da.close();
+
+            if (updated) {
+                Toasty.success(EditProductActivity.this, R.string.update_successfully, Toasty.LENGTH_SHORT).show();
+                Intent intent = new Intent(EditProductActivity.this, ProductActivity.class);
+                startActivity(intent);
+            } else {
+                Toasty.error(EditProductActivity.this, R.string.failed, Toasty.LENGTH_SHORT).show();
             }
         });
     }
 
+    private void initViews() {
+        editText_Name = findViewById(R.id.et_product_name);
+        editText_Code = findViewById(R.id.et_product_code);
+        imageView_ScanCode = findViewById(R.id.img_scan_code);
+        editText_Category = findViewById(R.id.et_product_category);
+        editText_Buy = findViewById(R.id.et_buy);
+        editText_Stock = findViewById(R.id.et_product_stock);
+        editText_Price = findViewById(R.id.et_product_price);
+//        editText_Total_Qty = findViewById(R.id.et_product_total_qty);
+//        editText_Disc_Qty = findViewById(R.id.et_product_disc_qty);
+//        editText_Weight = findViewById(R.id.et_product_weight);
+        editText_Weight_Unit = findViewById(R.id.et_product_weight_unit);
+        editText_Last_Update = findViewById(R.id.et_product_last_update);
+        editText_Information = findViewById(R.id.et_product_information);
+        editText_Supplier = findViewById(R.id.et_product_supplier);
+        textView_Edit_Product = findViewById(R.id.tv_edit_product);
+        textView_Update_Product = findViewById(R.id.tv_update_product);
+    }
+
+    private void initDefaults() {
+        setEditable(false);
+        editText_Last_Update.setEnabled(false);
+        textView_Update_Product.setVisibility(View.GONE);
+    }
+
+    private void setEditable(boolean enabled) {
+        editText_Name.setEnabled(enabled);
+        editText_Code.setEnabled(enabled);
+        imageView_ScanCode.setEnabled(enabled);
+        editText_Category.setEnabled(enabled);
+        editText_Buy.setEnabled(enabled);
+        editText_Stock.setEnabled(enabled);
+        editText_Price.setEnabled(enabled);
+//        editText_Total_Qty.setEnabled(enabled);
+//        editText_Disc_Qty.setEnabled(enabled);
+//        editText_Weight.setEnabled(enabled);
+        editText_Weight_Unit.setEnabled(enabled);
+        editText_Information.setEnabled(enabled);
+        editText_Supplier.setEnabled(enabled);
+    }
+
+    private void setTextColor(int color) {
+        editText_Name.setTextColor(color);
+        editText_Code.setTextColor(color);
+        editText_Category.setTextColor(color);
+        editText_Buy.setTextColor(color);
+        editText_Stock.setTextColor(color);
+        editText_Price.setTextColor(color);
+//        editText_Total_Qty.setTextColor(color);
+//        editText_Disc_Qty.setTextColor(color);
+//        editText_Weight.setTextColor(color);
+        editText_Weight_Unit.setTextColor(color);
+        editText_Last_Update.setTextColor(color);
+        editText_Information.setTextColor(color);
+        editText_Supplier.setTextColor(color);
+    }
+
+    private void showSelectionDialog(String title,
+                                     List<String> items,
+                                     final java.util.function.Consumer<String> onSelected) {
+
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_list_item_1);
+        adapter.addAll(items);
+
+        AlertDialog.Builder dialog = new AlertDialog.Builder(this);
+        View dialogView = getLayoutInflater().inflate(R.layout.dialog_list_search, null);
+        dialog.setView(dialogView);
+        dialog.setCancelable(false);
+
+        ListView dialog_list = dialogView.findViewById(R.id.dialog_list);
+        TextView dialog_title = dialogView.findViewById(R.id.dialog_title);
+        EditText dialog_input = dialogView.findViewById(R.id.dialog_input);
+        Button dialog_button = dialogView.findViewById(R.id.dialog_button);
+
+        dialog_title.setText(title);
+        dialog_list.setVerticalScrollBarEnabled(true);
+        dialog_list.setAdapter(adapter);
+
+        dialog_input.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                adapter.getFilter().filter(s);
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+            }
+        });
+
+        AlertDialog alertDialog = dialog.create();
+        dialog_button.setOnClickListener(v -> alertDialog.dismiss());
+        alertDialog.show();
+
+        dialog_list.setOnItemClickListener((parent, view, position, id) -> {
+            alertDialog.dismiss();
+            String selectedItem = adapter.getItem(position);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                onSelected.accept(selectedItem);
+            }
+        });
+    }
+
+    @Override
     public boolean onOptionsItemSelected(MenuItem item) {
         int itemId = item.getItemId();
         if (itemId == android.R.id.home) {

@@ -1,4 +1,4 @@
-package com.aa.pos.zimra_fiscalisation;
+package com.aa.pos.z_fisc;
 
 
 import android.content.Context;

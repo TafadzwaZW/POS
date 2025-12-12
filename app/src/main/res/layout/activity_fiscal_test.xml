@@ -8,14 +8,24 @@
     tools:context=".FiscalTestActivity">
 
     <Button
-        android:id="@+id/btGetConfig"
+        android:id="@+id/btIssueCertificate"
         android:layout_width="334dp"
         android:layout_height="59dp"
         android:layout_marginTop="32dp"
-        android:text="Get Config"
+        android:text="Issue Certificate"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
+
+    <Button
+        android:id="@+id/btGetConfig"
+        android:layout_width="334dp"
+        android:layout_height="59dp"
+        android:layout_marginTop="1dp"
+        android:text="Get Config"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/btIssueCertificate" />
 
     <Button
         android:id="@+id/btGetStatus"
@@ -71,5 +81,16 @@
         app:layout_constraintHorizontal_bias="0.506"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/btCloseDay" />
+
+    <Button
+        android:id="@+id/btGetReceiptCounter"
+        android:layout_width="334dp"
+        android:layout_height="59dp"
+        android:layout_marginTop="1dp"
+        android:text="Get Receipt Counter"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="0.506"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/btPing" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

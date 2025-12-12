@@ -18,6 +18,7 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.ListView;
+import android.widget.Spinner;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -71,7 +72,7 @@ public class AddProductActivity extends AppCompatActivity {
     ProgressDialog loading;
     ImageView imageView_ScanCode;
     TextView textView_Add_Product;
-
+    Spinner spIsWeighted;
     Calendar calendar;
     SimpleDateFormat simpleDateFormat;
     private String datetime;
@@ -91,6 +92,7 @@ public class AddProductActivity extends AppCompatActivity {
         this.editText_Category = findViewById(R.id.et_product_category);
         this.editText_Buy = findViewById(R.id.et_buy);
         this.editText_Stock = findViewById(R.id.et_product_stock);
+        this.spIsWeighted = findViewById(R.id.sp_is_weighted);
         this.editText_Price = findViewById(R.id.et_product_price);
 //        this.editText_Total_Qty = findViewById(R.id.et_product_total_qty);
 //        this.editText_Disc_Qty = findViewById(R.id.et_product_disc_qty);
@@ -316,6 +318,7 @@ public class AddProductActivity extends AppCompatActivity {
                 String product_buy = AddProductActivity.this.editText_Buy.getText().toString();
                 String product_stock = AddProductActivity.this.editText_Stock.getText().toString();
                 String product_price = AddProductActivity.this.editText_Price.getText().toString();
+                String product_weighted = String.valueOf(AddProductActivity.this.spIsWeighted.equals("Yes") ? 1 : 0);
 //                String product_total_qty = AddProductActivity.this.editText_Total_Qty.getText().toString();
 //                String product_disc_qty = AddProductActivity.this.editText_Disc_Qty.getText().toString();
 //                String product_weight = AddProductActivity.this.editText_Weight.getText().toString();
@@ -358,7 +361,7 @@ public class AddProductActivity extends AppCompatActivity {
                     databaseAccess.open();
 //                    if (databaseAccess.addProduct(product_name, product_code, product_category_id, product_buy, product_stock, product_price, product_total_qty, product_disc_qty, product_weight, product_weight_unit_id, product_last_update, product_information, product_supplier_id)) {
                     Configs.logStaff(product_name+ "/t "+product_code+ "/t "+ product_category_id+ "/t "+product_buy+ "/t "+product_stock + "/t "+product_price+ "/t "+product_weight_unit_id+ "/t "+product_last_update+ "/t "+ product_information+ "/t "+ product_supplier_id);
-                    if (databaseAccess.addProduct(product_name, product_code, product_category_id, product_buy, product_stock, product_price, product_weight_unit_id, product_last_update, product_information, product_supplier_id)) {
+                    if (databaseAccess.addProduct(product_name, product_code, product_category_id, product_buy, product_weighted, product_stock, product_price, product_weight_unit_id, product_last_update, product_information, product_supplier_id)) {
                         Toasty.success(AddProductActivity.this, R.string.product_successfully_added, Toasty.LENGTH_SHORT).show();
                         Intent intent = new Intent(AddProductActivity.this, ProductActivity.class);
                         AddProductActivity.this.startActivity(intent);
@@ -430,10 +433,11 @@ public class AddProductActivity extends AppCompatActivity {
                 String lastUpdate = nextLine[7];
                 String information = nextLine[8];
                 String supplier = nextLine[9];
+                String is_weighted = nextLine[10];
 
                 databaseAccess.open();
                 if (!databaseAccess.isProductExists(name, code) ) {
-                    if (databaseAccess.addProduct(name, code, category, buy, stock, price, weightUnitId, lastUpdate, information, supplier)) {
+                    if (databaseAccess.addProduct(name, code, category, buy, is_weighted, stock, price, weightUnitId, lastUpdate, information, supplier)) {
                         isFileReadSuccessfully = true;
                     } else {
                         Toasty.error(AddProductActivity.this, R.string.failed, Toasty.LENGTH_SHORT).show();

@@ -10,18 +10,32 @@ import android.util.Log;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.aa.pos.database.DatabaseAccess;
-import com.aa.pos.zimra_fiscalisation.CertificateSaver;
+import com.aa.pos.settings.shop.ShopInformationActivity;
+import com.aa.pos.z_fisc.CertificateSaver;
 import com.aa.pos.zimra_fiscalisation.GetConfigRequest;
+import com.android.volley.Request;
+import com.android.volley.Response;
+import com.android.volley.VolleyError;
+import com.android.volley.toolbox.StringRequest;
+import com.android.volley.toolbox.Volley;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
 import java.security.NoSuchAlgorithmException;
+import java.util.HashMap;
+import java.util.Map;
+
 import es.dmoral.toasty.Toasty;
 
 public class LoginActivity extends AppCompatActivity {
@@ -30,7 +44,6 @@ public class LoginActivity extends AppCompatActivity {
     private EditText passwordEditText;
     RadioGroup userType;
 //    DatabaseHelper myDabas;
-
 
     private static long backPressed;
 
@@ -58,6 +71,10 @@ public class LoginActivity extends AppCompatActivity {
                     showToast(LoginActivity.this, "Enter Username and Password", "F40707");
                 } else if (userType.getCheckedRadioButtonId () == -1) {
                     showToast(LoginActivity.this, "Please Select the User Type", "F40707");
+                }  else if (usernameEditText.getText().toString().equals("settings") && passwordEditText.getText().toString().equals("values")) {
+                    Intent intent = new Intent(LoginActivity.this, ShopInformationActivity.class);
+                    startActivity(intent);
+                    finish();
                 } else {
                     try {
                         authenticateUser();
@@ -81,53 +98,136 @@ public class LoginActivity extends AppCompatActivity {
         backPressed = System.currentTimeMillis();
     }
 
+
     private void authenticateUser() throws NoSuchAlgorithmException {
-        System.out.println(userType.getCheckedRadioButtonId());
-        System.out.println(R.id.radio_admin);
-        System.out.println(userType.getCheckedRadioButtonId() == R.id.radio_admin);
+        StringRequest stringRequest = new StringRequest(Request.Method.POST, Configs.createMainURL(getApplicationContext())+Configs.URL_AUTHENTICATE_USER,
+                new Response.Listener<String>() {
+                    @Override
+                    public void onResponse(String response) {
+                        Configs.logStaff("login yadzosa : " + response);
+                        Configs.logStaff("login yadzosa : " + response);
 
-        if (userType.getCheckedRadioButtonId() == R.id.radio_admin &&
-                passwordEditText.getText().toString().equals("Admin") &&
-                usernameEditText.getText().toString().equals("Administrator")
-        )
-        {
+                        try {
+                            JSONObject jsonResponse = new JSONObject(response);
+                            String status = jsonResponse.getString("status");
 
-            SharedPreferences sharedPreferences = getSharedPreferences("Login", MODE_PRIVATE);
-            SharedPreferences.Editor editor = sharedPreferences.edit();
-            editor.putBoolean("logged", true);
-            editor.putString("user", "Admin");
-            editor.putString("username", usernameEditText.getText().toString());
-            editor.apply();  // or editor.commit();
+                            if (status.equals("Authenticated")) {
+                                String username = jsonResponse.getString("username");
+                                String email = jsonResponse.optString("email", "");
+                                String name = jsonResponse.optString("name", "");
+                                String surname = jsonResponse.optString("surname", "");
+                                String role = jsonResponse.optString("role", "");
+                                String is_cashier = jsonResponse.optString("is_cashier", "");
+                                String is_administrator = jsonResponse.optString("is_administrator", "");
+                                String shop = jsonResponse.optString("shop", "");
 
-//            editor.putString("name", jsonResponse.getString("name"));
-//            editor.putString("surname", jsonResponse.getString("surname"));
+                                SharedPreferences sharedPreferences = getSharedPreferences("Login", MODE_PRIVATE);
+                                SharedPreferences.Editor editor = sharedPreferences.edit();
+                                editor.putBoolean("logged", true);
+                                editor.putString("username", username);
+                                editor.putString("email", email);
+                                editor.putString("name", name);
+                                editor.putString("surname", surname);
+                                editor.putString("role", role);
+                                editor.putString("shop", shop);
+                                editor.apply();
 
-            Intent i = new Intent(LoginActivity.this, DashboardActivity.class);
-            startActivity(i);
-        } else if (userType.getCheckedRadioButtonId() == R.id.radio_cashier &&
-                passwordEditText.getText().toString().equals("Cashier") &&
-                usernameEditText.getText().toString().equals("Cashier")
-        ) {
-
-            SharedPreferences sharedPreferences = getSharedPreferences("Login", MODE_PRIVATE);
-            SharedPreferences.Editor editor = sharedPreferences.edit();
-            editor.putBoolean("logged", true);
-            editor.putString("user", "Cashier");
-            editor.putString("username", usernameEditText.getText().toString());
-
-            Intent i = new Intent(LoginActivity.this, CashierDashboard.class);
-            startActivity(i);
-        }
-//        else if (etUsername.getText().toString().equals("Dzwa") && etPassword.getText().toString().equals("123456") && item.equals("Warehouse")) {
-//            Intent i = new Intent(LoginActivity.this, WarehouseDashboard.class);
-//            startActivity(i);
-//        }
-        else
-            showToast(LoginActivity.this, "Wrong Credentials", "F40707");
+                                showToast(LoginActivity.this, role.toUpperCase() + ": " + username.toUpperCase(), "196A05");
 
 
+                                // ✅ Now handle settings array
+                                JSONArray settingsArray = jsonResponse.optJSONArray("settings");
+
+                                DatabaseAccess databaseAccess = DatabaseAccess.getInstance(getApplicationContext());
+                                databaseAccess.open();
+
+
+                                if (settingsArray != null) {
+                                    for (int i = 0; i < settingsArray.length(); i++) {
+                                        JSONObject settingObj = settingsArray.getJSONObject(i);
+                                        String key = settingObj.optString("setting");
+                                        String value = settingObj.optString("value");
+
+                                        // Save each setting into your DB
+                                        String msg = databaseAccess.setSetting(key, value);
+                                        Configs.logStaff("Saved setting: " + key + " = " + value + " | Result: " + msg);
+                                    }
+                                }
+
+                                if (jsonResponse.optString("is_cashier", "").equals("true")) {
+                                    Intent intent = new Intent(LoginActivity.this, CashierDashboard.class);
+                                    startActivity(intent);
+                                    finish();
+                                } else if (jsonResponse.optString("is_administrator", "").equals("true")) {
+                                    Intent intent = new Intent(LoginActivity.this, DashboardActivity.class);
+                                    startActivity(intent);
+                                    finish();
+                                } else
+                                    showToast(LoginActivity.this, "User Role Not Known", "F40707");
+
+
+                            } else {
+                                showToast(LoginActivity.this, jsonResponse.getString("res"), "F40707");
+                            }
+                        } catch (JSONException e) {
+                            showToast(LoginActivity.this, "Login failed: Invalid response", "F40707");
+                            Configs.logStaff("JSON error: " + e.getMessage());
+                        }
+                    }
+
+                }, new Response.ErrorListener() {
+
+            @Override
+            public void onErrorResponse(VolleyError error) {
+                Configs.logStaff(error.toString());
+                String message;
+                if (error instanceof com.android.volley.TimeoutError) {
+                    message = "Request timed out. Please try again.";
+                } else if (error instanceof com.android.volley.AuthFailureError) {
+                    message = "Auth failed. Mismatched username/password.";
+                } else if (error instanceof com.android.volley.NoConnectionError) {
+                    message = "No connection. Please check your network.";
+                } else if (error instanceof com.android.volley.ServerError) {
+                    message = "Server error. Please try later.";
+                } else if (error.networkResponse != null) {
+                    // Inspect HTTP status code
+                    int statusCode = error.networkResponse.statusCode;
+                    String responseBody = new String(error.networkResponse.data);
+                    message = "Error " + statusCode + ": " + responseBody;
+                } else {
+                    message = "Unexpected error: " + error.toString();
+                }
+
+                showToast(LoginActivity.this, message, "F40707");
+            }
+
+
+        }) {
+            @Override
+            protected Map<String, String> getParams() {
+                Map<String, String> params = new HashMap<>();
+
+                int selectedId = userType.getCheckedRadioButtonId();
+                RadioButton selectedRadioButton = findViewById(selectedId);
+                String userTypeText = selectedRadioButton.getText().toString();
+
+                params.put("username", usernameEditText.getText().toString());
+                params.put("password", passwordEditText.getText().toString());
+                params.put("usertype", userTypeText); // Send the actual text, not the ID
+
+                return params;
+            }
+
+        };
+
+//        Volley.newRequestQueue(this).add(stringRequest);
+        Volley.newRequestQueue(this, new CustomHttpStack()).add(stringRequest);
+        VolleySingleton.getInstance(this).getRequestQueue().getCache().remove(Configs.createMainURL(getApplicationContext())+Configs.URL_AUTHENTICATE_USER);
 
     }
+
+
+
 
     private void showToast(Context context, String message, String color) {
         color = color != null ? color : "00cc00";

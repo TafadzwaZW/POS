@@ -1,2 +1,2 @@
 include ':app'
-rootProject.name = "POS"
+rootProject.name = "NexPOS"

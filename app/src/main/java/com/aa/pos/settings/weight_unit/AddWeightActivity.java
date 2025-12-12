@@ -11,6 +11,7 @@ import android.view.View;
 import android.widget.EditText;
 import android.widget.TextView;
 
+import com.aa.pos.Configs;
 import com.aa.pos.R;
 import com.aa.pos.database.DatabaseAccess;
 import com.aa.pos.suppliers.SuppliersActivity;
@@ -19,6 +20,7 @@ import com.opencsv.CSVReader;
 
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.util.Arrays;
 
 import es.dmoral.toasty.Toasty;
 
@@ -110,7 +112,7 @@ public class AddWeightActivity extends AppCompatActivity {
         }
     }
 
-    private void readCSVFromUri(Uri uri) {
+    private void readCSVFromUriOLD(Uri uri) {
         try {
             InputStream inputStream = getContentResolver().openInputStream(uri);
             CSVReader reader = new CSVReader(new InputStreamReader(inputStream));
@@ -122,6 +124,7 @@ public class AddWeightActivity extends AppCompatActivity {
             boolean isFileReadSuccessfully = false;
 
             while ((nextLine = reader.readNext()) != null)
+                Configs.logStaff("nextLine[0]: "+nextLine[0] + "nextLine[1] : "+nextLine[1]);
                 if (!databaseAccess.isWeightUnitExists(nextLine[0],nextLine[1]))
                     if (databaseAccess.addWeightUnit(nextLine[0], nextLine[1]))
                         isFileReadSuccessfully = true;
@@ -147,6 +150,80 @@ public class AddWeightActivity extends AppCompatActivity {
         }
     }
 
+    private void readCSVFromUri(Uri uri) {
+        try {
+            InputStream inputStream = getContentResolver().openInputStream(uri);
+            CSVReader reader = new CSVReader(new InputStreamReader(inputStream));
+            String[] nextLine;
 
+            DatabaseAccess databaseAccess = DatabaseAccess.getInstance(AddWeightActivity.this);
+            databaseAccess.open();
+
+            boolean hasAtLeastOneSuccess = false;
+            int totalProcessed = 0;
+            int totalSkipped = 0;
+
+            while ((nextLine = reader.readNext()) != null) {
+                // Skip empty lines or lines with less than 2 columns
+                if (nextLine.length < 2 || nextLine[0].trim().isEmpty() || nextLine[1].trim().isEmpty()) {
+                    System.out.println("Skipping invalid line: " + Arrays.toString(nextLine));
+                    totalSkipped++;
+                    continue;
+                }
+
+                // Log the current line being processed
+                Configs.logStaff("Processing: " + nextLine[0] + " | " + nextLine[1]);
+
+                // Check if the weight unit already exists
+                if (!databaseAccess.isWeightUnitExists(nextLine[0], nextLine[1])) {
+                    // Try to add the new weight unit
+                    if (databaseAccess.addWeightUnit(nextLine[0], nextLine[1])) {
+                        hasAtLeastOneSuccess = true;
+                        totalProcessed++;
+                    } else {
+                        System.out.println("Failed to add: " + nextLine[0] + ", " + nextLine[1]);
+                    }
+                } else {
+                    System.out.println("Already exists: " + nextLine[0] + ", " + nextLine[1]);
+                }
+            }
+
+            databaseAccess.close();
+
+            // Show appropriate feedback
+            if (hasAtLeastOneSuccess) {
+                Toasty.success(
+                        AddWeightActivity.this,
+                        "Successfully added " + totalProcessed + " items (" + totalSkipped + " skipped)",
+                        Toasty.LENGTH_SHORT
+                ).show();
+
+                // Navigate back to WeightActivity
+                Intent intent = new Intent(AddWeightActivity.this, WeightActivity.class);
+                startActivity(intent);
+                finish();
+            } else if (totalSkipped > 0) {
+                Toasty.warning(
+                        AddWeightActivity.this,
+                        "No new items added (" + totalSkipped + " skipped due to errors)",
+                        Toasty.LENGTH_SHORT
+                ).show();
+            } else {
+                Toasty.info(
+                        AddWeightActivity.this,
+                        "All items already exist in the database",
+                        Toasty.LENGTH_SHORT
+                ).show();
+            }
+
+        } catch (Exception e) {
+            Toasty.error(
+                    AddWeightActivity.this,
+                    "Error reading CSV: " + e.getMessage(),
+                    Toasty.LENGTH_SHORT
+            ).show();
+            e.printStackTrace();
+        }
+    }
 
 }

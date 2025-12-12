@@ -5,6 +5,7 @@ import android.app.AlertDialog;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
@@ -21,7 +22,6 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.cardview.widget.CardView;
 
-import com.aa.pos.customers.CustomersActivity;
 import com.aa.pos.data.ProductActivity;
 import com.aa.pos.expense.ExpenseActivity;
 import com.aa.pos.cashier.PosActivity;
@@ -54,7 +54,6 @@ public class DashboardActivity extends AppCompatActivity {
     CardView cardView_settings;
     CardView cardView_expense;
     CardView cardView_report;
-    CardView cardView_customers;
     CardView cardView_suppliers;
 
     TextView tvUserType;
@@ -80,7 +79,6 @@ public class DashboardActivity extends AppCompatActivity {
         this.cardView_settings = findViewById(R.id.card_settings);
         this.cardView_expense = findViewById(R.id.card_expense);
         this.cardView_report = findViewById(R.id.card_report);
-        this.cardView_customers = findViewById(R.id.card_customers);
         this.cardView_suppliers = findViewById(R.id.card_suppliers);
 
         if (Build.VERSION.SDK_INT >= 23) {
@@ -106,16 +104,27 @@ public class DashboardActivity extends AppCompatActivity {
         this.cardView_settings.setOnClickListener(v -> DashboardActivity.this.startActivity(new Intent(DashboardActivity.this, SettingsActivity.class)));
         this.cardView_expense.setOnClickListener(v -> DashboardActivity.this.startActivity(new Intent(DashboardActivity.this, ExpenseActivity.class)));
         this.cardView_report.setOnClickListener(v -> DashboardActivity.this.startActivity(new Intent(DashboardActivity.this, ReportActivity.class)));
-        this.cardView_customers.setOnClickListener(v -> DashboardActivity.this.startActivity(new Intent(DashboardActivity.this, CustomersActivity.class)));
         this.cardView_suppliers.setOnClickListener(v -> DashboardActivity.this.startActivity(new Intent(DashboardActivity.this, SuppliersActivity.class)));
 
         logout();
+
+        Configs.loadProducts(getApplicationContext());
     }
 
     public void logout() {
+
         imgLogout.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+
+                // Clear user session at logout
+                SharedPreferences sharedPreferences = getSharedPreferences("Login", MODE_PRIVATE);
+                SharedPreferences.Editor editor = sharedPreferences.edit();
+
+                editor.clear();
+                editor.apply();  // or editor.commit() if you need immediate result
+
+
                 startActivity(new Intent(DashboardActivity.this, LoginActivity.class));
                 Toast.makeText(getApplicationContext(), "Admin Logout", Toast.LENGTH_SHORT).show();
                 progressBar.setVisibility(View.VISIBLE);

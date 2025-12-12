@@ -96,7 +96,6 @@
                             android:layout_alignBottom="@id/Imageview1_user_icon"
                             android:layout_toRightOf="@id/Imageview1_user_icon"
                             android:paddingLeft="20dp"
-                            android:text="Administrator"
                             android:textSize="15sp"
                             android:digits="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ/0123456789-"
                             />
@@ -129,7 +128,6 @@
                             android:layout_toRightOf="@id/Imageview1_password_icon"
                             android:paddingLeft="20dp"
                             android:textSize="15sp"
-                            android:text="Admin"
                             android:inputType="textPassword"
                             />
                     </RelativeLayout>
@@ -189,7 +187,6 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:textColor="@color/white"
-                            android:onClick="log_user"
                             android:layout_marginTop="15dp"
                             android:layout_marginLeft="30dp"
                             android:layout_marginRight="30dp"
@@ -210,25 +207,11 @@
                         android:layout_marginTop="5dp"
                         android:layout_marginBottom="10dp"
                         android:background="@color/transparent"
-                        android:onClick="recoverPass"
                         android:text="Forgot password, might I recover it?"
                         android:textAllCaps="false"
                         android:textColor="@color/colorPrimary"
                         android:textSize="13sp" />
 
-
-                    <Button
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_below="@+id/button"
-                        android:layout_marginTop="13dp"
-                        android:layout_marginBottom="10dp"
-                        android:background="@color/transparent"
-                        android:onClick="certSavenUse"
-                        android:text="Save certificate and use it"
-                        android:textAllCaps="false"
-                        android:textColor="@color/colorPrimary"
-                        android:textSize="13sp" />
                 </RelativeLayout>
 
 

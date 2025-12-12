@@ -51,6 +51,7 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.text.DecimalFormat;
 import java.text.NumberFormat;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -148,10 +149,14 @@ public class ProductCart extends AppCompatActivity {
     public void dialog() {
         DatabaseAccess databaseAccess = DatabaseAccess.getInstance(this);
         databaseAccess.open();
-        List<HashMap<String, String>> shopData = databaseAccess.getShopInformation();
-        final String shop_currency = shopData.get(0).get(DatabaseOpenHelper.SHOP_CURRENCY);
-        String tax = shopData.get(0).get(DatabaseOpenHelper.SHOP_TAX);
-        double getTax = Double.parseDouble(tax);
+
+
+        HashMap<String, String> shopData = databaseAccess.getShopInformation();
+        final String shop_currency = shopData.get("currency");
+        String tax = shopData.get("Tax Percent");
+
+//        double getTax = Double.parseDouble(tax);
+        double getTax = 0;
 
         AlertDialog.Builder dialog = new AlertDialog.Builder(this);
         View dialogView = getLayoutInflater().inflate(R.layout.dialog_payment, (ViewGroup) null);
@@ -160,6 +165,8 @@ public class ProductCart extends AppCompatActivity {
 
         ImageButton dialog_btn_close = dialogView.findViewById(R.id.btn_close);
         final Button dialog_btn_submit = dialogView.findViewById(R.id.btn_submit);
+
+        final EditText dialog_currency = dialogView.findViewById(R.id.dialog_currency);
 
         final TextView dialog_phone = dialogView.findViewById(R.id.et_phone_number);
         final TextView dialog_customer = dialogView.findViewById(R.id.et_customer_name);
@@ -213,7 +220,6 @@ public class ProductCart extends AppCompatActivity {
 
             }
         });
-
 
         this.orderTypeNames = new ArrayList();
         databaseAccess.open();
@@ -275,6 +281,16 @@ public class ProductCart extends AppCompatActivity {
             this.paymentMethodNames.add(payment_method.get(i2).get(DatabaseOpenHelper.PAYMENT_METHOD_NAME));
         }
 
+
+
+
+        dialog_currency.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showCurrenciesDialog(v);                
+            }
+        });
+
         dialog_img_order_payment_method.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -334,6 +350,7 @@ public class ProductCart extends AppCompatActivity {
                 String discount;
                 String order_type = "Pick Up";
                 String order_payment_method = dialog_order_payment_method.getText().toString().trim();
+                String currency_used = dialog_currency.getText().toString().trim();
                 String customer_name = dialog_customer.getText().toString().trim();
                 String customer_phone = dialog_phone.getText().toString().trim();
                 String discount1 = dialog_et_discount.getText().toString().trim();
@@ -342,13 +359,29 @@ public class ProductCart extends AppCompatActivity {
                 } else {
                     discount = discount1;
                 }
-                ProductCart.this.proceedOrder(order_type, order_payment_method, customer_name, customer_phone, calculated_tax, discount);
+                ProductCart.this.proceedOrder(order_type, order_payment_method, customer_name, customer_phone, calculated_tax, discount, currency_used);
                 alertDialog.dismiss();
             }
         });
     }
 
-    public void proceedOrder(String type, String payment_method, String customer_name, String customer_phone, double calculated_tax, String discount) {
+    private void showCurrenciesDialog(final View v) {
+        final String[] array = new String[]{
+                "USD", "ZWG"
+        };
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setTitle("Payment Currency");
+        builder.setSingleChoiceItems(array, -1, new DialogInterface.OnClickListener() {
+            @Override
+            public void onClick(DialogInterface dialogInterface, int i) {
+                ((EditText) v).setText(array[i]);
+                dialogInterface.dismiss();
+            }
+        });
+        builder.show();
+    }
+
+    public void proceedOrder(String type, String payment_method, String customer_name, String customer_phone, double calculated_tax, String discount, String currency_used) {
         JSONException e;
         String productId = DatabaseOpenHelper.PRODUCT_ID;
         DatabaseAccess databaseAccess = DatabaseAccess.getInstance(this);
@@ -376,6 +409,8 @@ public class ProductCart extends AppCompatActivity {
                     try {
                         obj.put(DatabaseOpenHelper.ORDER_LIST_TAX, calculated_tax);
                         obj.put(DatabaseOpenHelper.ORDER_LIST_DISCOUNT, discount);
+                        obj.put(DatabaseOpenHelper.ORDER_LIST_PAYMENT_CURRENCY, currency_used);
+                        System.out.println("currency_used - "+currency_used);
                         JSONArray array = new JSONArray();
                         int i = 0;
                         while (i < lines.size()) {
@@ -384,7 +419,7 @@ public class ProductCart extends AppCompatActivity {
                             databaseAccess.open();
                             String product_name = databaseAccess.getProductName(product_id);
                             databaseAccess.open();
-                            String weight_unit = databaseAccess.getWeightUnitName(lines.get(i).get(DatabaseOpenHelper.CART_PRODUCT_WEIGHT_UNIT));
+                            String weight_unit = databaseAccess.getWeightUnitName(lines.get(i).get(DatabaseOpenHelper.CART_PRODUCT_UNIT_ID));
 
 //                            String userName = Configs.getLoggedUserType(getApplicationContext());
 
@@ -394,7 +429,7 @@ public class ProductCart extends AppCompatActivity {
                                 objp.put(DatabaseOpenHelper.ORDER_DETAILS_PRODUCT_NAME, product_name);
                                 objp.put(DatabaseOpenHelper.ORDER_DETAILS_PRODUCT_WEIGHT, weight_unit);
                                 objp.put(DatabaseOpenHelper.ORDER_DETAILS_PRODUCT_QTY, lines.get(i).get(DatabaseOpenHelper.CART_PRODUCT_QTY));
-                                objp.put(DatabaseOpenHelper.CART_PRODUCT_STOCK, lines.get(i).get(DatabaseOpenHelper.CART_PRODUCT_STOCK));
+//                                objp.put(DatabaseOpenHelper.CART_PRODUCT_STOCK, lines.get(i).get(DatabaseOpenHelper.CART_PRODUCT_STOCK));
                                 objp.put(DatabaseOpenHelper.ORDER_DETAILS_PRODUCT_PRICE, lines.get(i).get(DatabaseOpenHelper.CART_PRODUCT_PRICE));
                                 objp.put(DatabaseOpenHelper.ORDER_DETAILS_ORDER_DATE, currentDate);
                                 array.put(objp);
@@ -456,17 +491,25 @@ public class ProductCart extends AppCompatActivity {
 
     private void printReceiptOfMyOwnDesign(String receiptCopy, JSONObject obj) throws RemoteException, JSONException {
 
+        DecimalFormat df = new DecimalFormat("#.##"); // up to 2 decimals, drops trailing zeros
+
         DatabaseAccess databaseAccess = DatabaseAccess.getInstance(this);
         databaseAccess.open();
-        List<HashMap<String, String>> shopData = databaseAccess.getShopInformation();
 
-        String name = shopData.get(0).get(DatabaseOpenHelper.SHOP_NAME);
-        String contact = shopData.get(0).get(DatabaseOpenHelper.SHOP_CONTACT);
-        String email = shopData.get(0).get(DatabaseOpenHelper.SHOP_EMAIL);
-        String address = shopData.get(0).get(DatabaseOpenHelper.SHOP_ADDRESS);
-        String currency = shopData.get(0).get(DatabaseOpenHelper.SHOP_CURRENCY);
-        String website = shopData.get(0).get(DatabaseOpenHelper.SHOP_WEBSITE);
+        HashMap<String, String> shopData = databaseAccess.getShopInformation();
+//        List<HashMap<String, String>> shopData = databaseAccess.getShopInformation();
 
+        String name = shopData.get(DatabaseOpenHelper.SHOP_NAME);
+        String contact = shopData.get(DatabaseOpenHelper.SHOP_CONTACT);
+        String email = shopData.get(DatabaseOpenHelper.SHOP_EMAIL);
+        String address = shopData.get(DatabaseOpenHelper.SHOP_ADDRESS);
+        String website = shopData.get(DatabaseOpenHelper.SHOP_WEBSITE);
+
+
+
+
+
+        String currency_used = obj.getString(DatabaseOpenHelper.ORDER_LIST_PAYMENT_CURRENCY);
 
         if (printer != null) {
             printer.clear();
@@ -511,8 +554,9 @@ public class ProductCart extends AppCompatActivity {
                 myReceipt.add(valueBundle);
             }
 
-            // Print line items and calculate total price
             printer.addText(AlignMode.CENTER, "");
+
+
             JSONArray lineItems = obj.getJSONArray("lines");
             double totalPrice = 0.0; // Initialize total price
 
@@ -524,11 +568,10 @@ public class ProductCart extends AppCompatActivity {
                 double price = item.getDouble(DatabaseOpenHelper.ORDER_DETAILS_PRODUCT_PRICE);
 
                 // Calculate subtotal for this item
-                double subtotal = price * Integer.parseInt(quantity);
+                double subtotal = price *  Double.parseDouble(quantity);
                 totalPrice += subtotal; // Add to total price
 
-                // Build the description string
-                String description = (i + 1) + ". " + productName + "-" + weight + " x" + quantity;
+                String description = productName + " x" + df.format(Double.parseDouble(quantity)) + " " + weight;
 
                 // Split the description into multiple lines if it exceeds the maximum length
                 List<String> descriptionLines = splitDescriptionIntoLines(description, 24); // Adjust max length as needed
@@ -548,7 +591,7 @@ public class ProductCart extends AppCompatActivity {
                     // Add subtotal only on the last line
                     if (j == descriptionLines.size() - 1) {
                         Bundle block2 = new Bundle();
-                        block2.putString(PrinterData.TEXT, String.format("%.2f", subtotal)); // Format subtotal to 2 decimal places
+                        block2.putString(PrinterData.TEXT,  currency_used +  String.format("%.2f", subtotal)); // Format subtotal to 2 decimal places
                         block2.putInt(PrinterData.ASC_SCALE, 1); // Adjust scale if needed
                         block2.putInt(PrinterData.ASC_SIZE, 1); // Adjust size if needed
                         block2.putInt(PrinterData.ALIGN_MODE, AlignMode.RIGHT);
@@ -560,20 +603,8 @@ public class ProductCart extends AppCompatActivity {
                 }
             }
 
-            // Print total price
+
             printer.addText(AlignMode.CENTER, "");
-            List<Bundle> totalPriceBlock = new ArrayList<>();
-            Bundle totalLabel = new Bundle();
-            totalLabel.putString(PrinterData.TEXT, "Total Price");
-            totalLabel.putInt(PrinterData.ALIGN_MODE, AlignMode.LEFT);
-            totalPriceBlock.add(totalLabel);
-
-            Bundle totalValue = new Bundle();
-            totalValue.putString(PrinterData.TEXT, String.format("%.2f", totalPrice)); // Format total price to 2 decimal places
-            totalValue.putInt(PrinterData.ALIGN_MODE, AlignMode.RIGHT);
-            totalPriceBlock.add(totalValue);
-
-            printer.addMixStyleText(totalPriceBlock);
 
             // Print tax and discount
             double tax = obj.getDouble(DatabaseOpenHelper.ORDER_LIST_TAX);
@@ -586,7 +617,7 @@ public class ProductCart extends AppCompatActivity {
             taxDiscountBlock.add(taxLabel);
 
             Bundle taxValue = new Bundle();
-            taxValue.putString(PrinterData.TEXT, String.format("%.2f", tax)); // Format tax to 2 decimal places
+            taxValue.putString(PrinterData.TEXT, currency_used + String.format("%.2f",   tax) ); // Format tax to 2 decimal places
             taxValue.putInt(PrinterData.ALIGN_MODE, AlignMode.RIGHT);
             taxDiscountBlock.add(taxValue);
 
@@ -596,20 +627,29 @@ public class ProductCart extends AppCompatActivity {
             taxDiscountBlock.add(discountLabel);
 
             Bundle discountValue = new Bundle();
-            discountValue.putString(PrinterData.TEXT, discount);
+            discountValue.putString(PrinterData.TEXT, currency_used + discount);
             discountValue.putInt(PrinterData.ALIGN_MODE, AlignMode.RIGHT);
             taxDiscountBlock.add(discountValue);
 
             printer.addMixStyleText(taxDiscountBlock);
 
-            // Print footer details
-//            printer.addText(AlignMode.CENTER, "");
-//            printer.addText(AlignMode.CENTER, "Thank you for your purchase!");
-//            printer.addText(AlignMode.CENTER, "Contact us: "+email);
-//            printer.addText(AlignMode.CENTER, "Phone: "+contact);
-//            printer.addText(AlignMode.CENTER, "Website: "+website);
-//
 
+            printer.addText(AlignMode.CENTER, "");
+
+
+            // Print total price
+            List<Bundle> totalPriceBlock = new ArrayList<>();
+            Bundle totalLabel = new Bundle();
+            totalLabel.putString(PrinterData.TEXT, "Total Price");
+            totalLabel.putInt(PrinterData.ALIGN_MODE, AlignMode.LEFT);
+            totalPriceBlock.add(totalLabel);
+
+            Bundle totalValue = new Bundle();
+            totalValue.putString(PrinterData.TEXT, currency_used+String.format("%.2f", totalPrice)  ); // Format total price to 2 decimal places
+            totalValue.putInt(PrinterData.ALIGN_MODE, AlignMode.RIGHT);
+            totalPriceBlock.add(totalValue);
+
+            printer.addMixStyleText(totalPriceBlock);
 
             // Print footer details
             printer.addText(AlignMode.CENTER, ""); // Add an empty line for spacing
@@ -659,7 +699,7 @@ public class ProductCart extends AppCompatActivity {
         lines.add(description); // Add the remaining part
         return lines;
     }
-    private void showAlertDialogOptionForAnotherReceipt(final JSONObject obj) {
+    private void showAlertDialogOptionForAnotherReceiptDEL(final JSONObject obj) {
         if (!isFinishing()) {
             AlertDialog.Builder builder = new AlertDialog.Builder(this);
             builder.setTitle("PRINT MERCHANT COPY?");
@@ -692,7 +732,7 @@ public class ProductCart extends AppCompatActivity {
     }
 
 
-    private void startPrinter(JSONObject obj) throws RemoteException {
+    private void startPrinterDEL(JSONObject obj) throws RemoteException {
 
         printer.setPrnGray(10);
 

@@ -76,8 +76,8 @@
         <activity android:name=".data.ProductActivity" />
         <activity android:name=".DashboardActivity" />
         <activity android:name=".LoginActivity" />
-        <activity android:name=".SplashScreen" android:exported="false" />
-        <activity android:name=".z_fisc.FiscalTestActivity">
+        <activity android:name=".z_fisc.FiscalTestActivity" android:exported="false" />
+        <activity android:name=".SplashScreen">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 

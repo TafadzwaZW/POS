@@ -42,36 +42,50 @@ public class OrderAdapter extends RecyclerView.Adapter<OrderAdapter.MyViewHolder
         return new MyViewHolder(LayoutInflater.from(parent.getContext()).inflate(R.layout.order_item, parent, false));
     }
 
+
+
+
+
     @SuppressLint("SetTextI18n")
     @Override
     public void onBindViewHolder(@NonNull MyViewHolder holder, int position) {
-        final String invoice_id = this.orderData.get(position).get(DatabaseOpenHelper.ORDER_LIST_INVOICE_ID);
+        final String invoice_id = this.orderData.get(position).get(DatabaseOpenHelper.INVOICE_ID);
         String orderStatus = this.orderData.get(position).get(DatabaseOpenHelper.ORDER_LIST_STATUS);
         String customerName = this.orderData.get(position).get(DatabaseOpenHelper.ORDER_LIST_CUSTOMER_NAME);
+        String syncStatus = this.orderData.get(position).get(DatabaseOpenHelper.ONLINE_SYN); // <-- add this
 
-//        holder.textView_CustomerName.setText(customerName);
-        TextView textView = holder.textView_OrderId;
-        textView.setText(this.context.getString(R.string.order_id) + " " + invoice_id);
+        holder.textView_OrderId.setText(this.context.getString(R.string.order_id) + " " + invoice_id);
+        holder.textView_PaymentMethod.setText(this.context.getString(R.string.payment_method) + " " +
+                this.orderData.get(position).get(DatabaseOpenHelper.ORDER_LIST_PAYMENT_METHOD));
+        holder.textView_OrderType.setText(this.context.getString(R.string.order_type) + " " +
+                this.orderData.get(position).get(DatabaseOpenHelper.ORDER_LIST_TYPE));
+        holder.textView_Date.setText(this.orderData.get(position).get(DatabaseOpenHelper.ORDER_LIST_TIME) + " " +
+                this.orderData.get(position).get(DatabaseOpenHelper.ORDER_LIST_DATE));
 
-        TextView textView1 = holder.textView_PaymentMethod;
-        textView1.setText(this.context.getString(R.string.payment_method) + " " + this.orderData.get(position).get(DatabaseOpenHelper.ORDER_LIST_PAYMENT_METHOD));
-
-        TextView textView2 = holder.textView_OrderType;
-        textView2.setText(this.context.getString(R.string.order_type) + " " + this.orderData.get(position).get(DatabaseOpenHelper.ORDER_LIST_TYPE));
-
-        TextView textView3 = holder.textView_Date;
-        textView3.setText(this.orderData.get(position).get(DatabaseOpenHelper.ORDER_LIST_TIME) + " " + this.orderData.get(position).get(DatabaseOpenHelper.ORDER_LIST_DATE));
         holder.textView_OrderStatus.setText(customerName);
 
+        // ✅ Differentiate by sync status
+        if ("0".equals(syncStatus)) {
+            // Not synced → highlight in orange
+            holder.itemView.setBackgroundColor(Color.parseColor("#FF9800")); // orange
+        } else {
+            // Synced → normal background
+            holder.itemView.setBackgroundColor(Color.parseColor("#FFFFFF")); // white
+        }
+
+        // ✅ Existing order status coloring
         if (orderStatus.equals(DatabaseOpenHelper.COMPLETED)) {
-            holder.textView_OrderStatus.setBackgroundColor(Color.parseColor("#43A047"));
+            holder.textView_OrderStatus.setBackgroundColor(Color.parseColor("#43A047")); // green
             holder.textView_OrderStatus.setTextColor(Color.WHITE);
             holder.imageView_Status.setVisibility(View.GONE);
         } else if (orderStatus.equals(DatabaseOpenHelper.CANCEL)) {
-            holder.textView_OrderStatus.setBackgroundColor(Color.parseColor("#E53935"));
+            holder.textView_OrderStatus.setBackgroundColor(Color.parseColor("#E53935")); // red
             holder.textView_OrderStatus.setTextColor(Color.WHITE);
             holder.imageView_Status.setVisibility(View.GONE);
         }
+
+        // ... rest of your click listener logic unchanged ...
+
 
         holder.imageView_Status.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -149,7 +163,7 @@ public class OrderAdapter extends RecyclerView.Adapter<OrderAdapter.MyViewHolder
         @Override
         public void onClick(View view) {
             Intent i = new Intent(OrderAdapter.this.context, OrderDetailsActivity.class);
-            i.putExtra(DatabaseOpenHelper.ORDER_LIST_ID, (String) ((HashMap) OrderAdapter.this.orderData.get(getAdapterPosition())).get(DatabaseOpenHelper.ORDER_LIST_INVOICE_ID));
+            i.putExtra(DatabaseOpenHelper.ORDER_LIST_ID, (String) ((HashMap) OrderAdapter.this.orderData.get(getAdapterPosition())).get(DatabaseOpenHelper.INVOICE_ID));
             i.putExtra(DatabaseOpenHelper.ORDER_LIST_CUSTOMER_NAME, (String) ((HashMap) OrderAdapter.this.orderData.get(getAdapterPosition())).get(DatabaseOpenHelper.ORDER_LIST_CUSTOMER_NAME));
             i.putExtra(DatabaseOpenHelper.ORDER_LIST_DATE, (String) ((HashMap) OrderAdapter.this.orderData.get(getAdapterPosition())).get(DatabaseOpenHelper.ORDER_LIST_DATE));
             i.putExtra(DatabaseOpenHelper.ORDER_LIST_TIME, (String) ((HashMap) OrderAdapter.this.orderData.get(getAdapterPosition())).get(DatabaseOpenHelper.ORDER_LIST_TIME));

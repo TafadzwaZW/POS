@@ -5,5 +5,8 @@
       <option name="SUGGEST_NULLABLE_ANNOTATIONS" value="false" />
       <option name="DONT_REPORT_TRUE_ASSERT_STATEMENTS" value="false" />
     </inspection_tool>
+    <inspection_tool class="ConstantValueMerged" />
+    <inspection_tool class="DataFlowIssueMerged" />
+    <inspection_tool class="OptionalOfNullableMisuseMerged" />
   </profile>
 </component>

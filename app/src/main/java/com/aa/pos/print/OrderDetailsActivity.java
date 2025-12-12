@@ -112,12 +112,13 @@ public class OrderDetailsActivity extends AppCompatActivity {
         }
 
         databaseAccess.open();
-        List<HashMap<String, String>> shopData = databaseAccess.getShopInformation();
-        this.shop_name = shopData.get(0).get(DatabaseOpenHelper.SHOP_NAME);
-        this.shop_contact = shopData.get(0).get(DatabaseOpenHelper.SHOP_CONTACT);
-        this.shop_email = shopData.get(0).get(DatabaseOpenHelper.SHOP_EMAIL);
-        this.shop_address = shopData.get(0).get(DatabaseOpenHelper.SHOP_ADDRESS);
-        this.currency = shopData.get(0).get(DatabaseOpenHelper.SHOP_CURRENCY);
+        HashMap<String, String> shopData = databaseAccess.getShopInformation();
+
+        this.shop_name = shopData.get(DatabaseOpenHelper.SHOP_NAME);
+        this.shop_contact = shopData.get(DatabaseOpenHelper.SHOP_CONTACT);
+        this.shop_email = shopData.get(DatabaseOpenHelper.SHOP_EMAIL);
+        this.shop_address = shopData.get(DatabaseOpenHelper.SHOP_ADDRESS);
+        this.currency = shopData.get(DatabaseOpenHelper.SHOP_CURRENCY);
 
         databaseAccess.open();
         this.total_price = databaseAccess.totalOrderPrice(this.order_id);

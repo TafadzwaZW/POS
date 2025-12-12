@@ -17,9 +17,10 @@ import android.view.View;
 import android.widget.EditText;
 import android.widget.ImageView;
 
+import com.aa.pos.CashierDashboard;
+import com.aa.pos.Configs;
 import com.aa.pos.DashboardActivity;
 import com.aa.pos.R;
-import com.aa.pos.WarehouseDashboard;
 import com.aa.pos.adapter.SupplierAdapter;
 import com.aa.pos.database.DatabaseAccess;
 import com.aa.pos.database.DatabaseOpenHelper;
@@ -32,8 +33,6 @@ import java.util.HashMap;
 import java.util.List;
 
 import es.dmoral.toasty.Toasty;
-
-import static com.aa.pos.LoginActivity.item;
 
 /*
  * Created by Ahmad Abu Hasan on 07/10/2021
@@ -131,14 +130,14 @@ public class SuppliersActivity extends AppCompatActivity {
 
     @Override
     public void onBackPressed() {
-        if (item.equals("Warehouse")) {
-            startActivity(new Intent(this, WarehouseDashboard.class));
+        String userType = Configs.getLoggedUserType(getApplicationContext());
+        if (userType.equals("Cashier")) {
+            startActivity(new Intent(this, CashierDashboard.class));
         } else {
             startActivity(new Intent(this, DashboardActivity.class));
         }
         finish();
 
-        //super.onBackPressed();
     }
 
     public void folderChooser() {

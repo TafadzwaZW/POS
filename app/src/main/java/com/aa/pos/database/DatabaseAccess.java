@@ -20,10 +20,6 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.Locale;
 
-/*
- * Created by Ahmad Abu Hasan on 23/03/2021
- */
-
 public class DatabaseAccess {
 
     private static DatabaseAccess instance;
@@ -99,10 +95,23 @@ public class DatabaseAccess {
         return c;
     }
 
-    public void updateInvoiceSyncStatus(String order_id) {
+    public Cursor getInvoiceDetails(String invoiceId) {
+        SQLiteDatabase db = this.database;
+        String sql = "SELECT " +
+                DatabaseOpenHelper.ORDER_DETAILS_ID + ", " +
+                DatabaseOpenHelper.ORDER_DETAILS_PRODUCT_NAME + ", " +
+                DatabaseOpenHelper.ORDER_DETAILS_PRODUCT_QTY + ", " +
+                DatabaseOpenHelper.ORDER_DETAILS_PRODUCT_PRICE + ", " +
+                DatabaseOpenHelper.ORDER_DETAILS_ORDER_STATUS +
+                " FROM " + DatabaseOpenHelper.TABLE_ORDER_DETAILS +
+                " WHERE " + DatabaseOpenHelper.INVOICE_ID + " = ?;";
+        return db.rawQuery(sql, new String[]{invoiceId});
+    }
+
+    public void updateInvoiceSyncStatus(String invoice_id) {
         ContentValues values = new ContentValues();
         values.put(DatabaseOpenHelper.ONLINE_SYN, "1");
-        long update = (long) this.database.update(DatabaseOpenHelper.TABLE_ORDER_LIST, values, DatabaseOpenHelper.ORDER_LIST_ID+"=?", new String[]{order_id});
+        long update = (long) this.database.update(DatabaseOpenHelper.TABLE_ORDER_LIST, values, DatabaseOpenHelper.INVOICE_ID+"=?", new String[]{invoice_id});
         close();
     }
 
@@ -143,24 +152,52 @@ public class DatabaseAccess {
 
 
     @SuppressLint("Recycle")
-    public int addToCart(String product_id, String weight, String weight_unit, String price, int qty, String stock) {
+    public int addToCart(String product_id, String unit_id, String price, double qty) {
         SQLiteDatabase sqLiteDatabase = this.database;
         if (sqLiteDatabase.rawQuery("SELECT * FROM product_cart WHERE product_id='" + product_id + "'", null).getCount() >= 1) {
             return 2;
         }
         ContentValues values = new ContentValues();
         values.put(DatabaseOpenHelper.CART_PRODUCT_ID, product_id);
-        values.put(DatabaseOpenHelper.CART_PRODUCT_WEIGHT, weight);
-        values.put(DatabaseOpenHelper.CART_PRODUCT_WEIGHT_UNIT, weight_unit);
+        values.put(DatabaseOpenHelper.CART_PRODUCT_UNIT_ID, unit_id);
         values.put(DatabaseOpenHelper.CART_PRODUCT_PRICE, price);
         values.put(DatabaseOpenHelper.CART_PRODUCT_QTY, qty);
-        values.put(DatabaseOpenHelper.CART_PRODUCT_STOCK, stock);
         long check = this.database.insert("product_cart", null, values);
         this.database.close();
         if (check == -1) {
             return -1;
         }
         return 1;
+    }
+
+    @SuppressLint("Recycle")
+    public int addCounter(JSONArray countersArray, String counterType, String currency,
+                          double taxPercent, int taxId, String moneyType, double value) {
+        SQLiteDatabase sqLiteDatabase = this.database;
+
+        ContentValues values = new ContentValues();
+        try {
+            // Store the countersArray as a JSON string
+            values.put("counters_array", countersArray.toString());
+        } catch (Exception e) {
+            e.printStackTrace();
+            return -2; // error handling JSON array
+        }
+
+        values.put(DatabaseOpenHelper.FISCAL_COUNTER_TYPE, counterType);
+        values.put(DatabaseOpenHelper.FISCAL_CURRENCY, currency);
+        values.put(DatabaseOpenHelper.FISCAL_TAX_PERCENT, taxPercent);
+        values.put(DatabaseOpenHelper.FISCAL_TAX_ID, taxId);
+        values.put(DatabaseOpenHelper.FISCAL_MONEY_TYPE, moneyType);
+        values.put(DatabaseOpenHelper.FISCAL_VALUE, value);
+
+        long check = this.database.insert(DatabaseOpenHelper.TABLE_TEMP_FISCAL_DAY_COUNTER, null, values);
+        this.database.close();
+
+        if (check == -1) {
+            return -1; // insert failed
+        }
+        return 1; // success
     }
 
     public int getCartItemCount() {
@@ -171,35 +208,35 @@ public class DatabaseAccess {
         return itemCount;
     }
 
+
+    @SuppressLint("Range")
     public ArrayList<HashMap<String, String>> getTabProducts(String category_id) {
         ArrayList<HashMap<String, String>> product = new ArrayList<>();
         SQLiteDatabase sqLiteDatabase = this.database;
         Cursor cursor = sqLiteDatabase.rawQuery("SELECT * FROM products WHERE product_category = '" + category_id + "' ORDER BY product_id DESC", null);
+
         if (cursor.moveToFirst()) {
             do {
                 HashMap<String, String> map = new HashMap<>();
-                map.put(DatabaseOpenHelper.PRODUCT_ID, cursor.getString(0));
-                map.put(DatabaseOpenHelper.PRODUCT_NAME, cursor.getString(1));
-                map.put(DatabaseOpenHelper.PRODUCT_CODE, cursor.getString(2));
-                map.put(DatabaseOpenHelper.PRODUCT_CATEGORY, cursor.getString(3));
-                map.put(DatabaseOpenHelper.PRODUCT_BUY, cursor.getString(4));
-                map.put(DatabaseOpenHelper.PRODUCT_STOCK, cursor.getString(5));
-                map.put(DatabaseOpenHelper.PRODUCT_PRICE, cursor.getString(6));
-                map.put(DatabaseOpenHelper.PRODUCT_TOTAL_QTY, cursor.getString(7));
-                map.put(DatabaseOpenHelper.PRODUCT_DISC_QTY, cursor.getString(8));
-                map.put(DatabaseOpenHelper.PRODUCT_WEIGHT, cursor.getString(9));
-                map.put(DatabaseOpenHelper.PRODUCT_WEIGHT_UNIT_ID, cursor.getString(10));
-                map.put(DatabaseOpenHelper.PRODUCT_LAST_UPDATE, cursor.getString(11));
-                map.put(DatabaseOpenHelper.PRODUCT_INFORMATION, cursor.getString(12));
-                map.put(DatabaseOpenHelper.PRODUCT_SUPPLIER, cursor.getString(13));
+                map.put(DatabaseOpenHelper.PRODUCT_ID, cursor.getString(cursor.getColumnIndex(DatabaseOpenHelper.PRODUCT_ID)));
+                map.put(DatabaseOpenHelper.PRODUCT_NAME, cursor.getString(cursor.getColumnIndex(DatabaseOpenHelper.PRODUCT_NAME)));
+                map.put(DatabaseOpenHelper.PRODUCT_CODE, cursor.getString(cursor.getColumnIndex(DatabaseOpenHelper.PRODUCT_CODE)));
+                map.put(DatabaseOpenHelper.PRODUCT_CATEGORY, cursor.getString(cursor.getColumnIndex(DatabaseOpenHelper.PRODUCT_CATEGORY)));
+                map.put(DatabaseOpenHelper.PRODUCT_BUY, cursor.getString(cursor.getColumnIndex(DatabaseOpenHelper.PRODUCT_BUY)));
+                map.put(DatabaseOpenHelper.PRODUCT_PRICE, cursor.getString(cursor.getColumnIndex(DatabaseOpenHelper.PRODUCT_PRICE)));
+                map.put(DatabaseOpenHelper.PRODUCT_STOCK, cursor.getString(cursor.getColumnIndex(DatabaseOpenHelper.PRODUCT_STOCK)));
+                map.put(DatabaseOpenHelper.PRODUCT_IS_WEIGHTED, cursor.getString(cursor.getColumnIndex(DatabaseOpenHelper.PRODUCT_IS_WEIGHTED)));
+                map.put(DatabaseOpenHelper.PRODUCT_UNIT_ID, cursor.getString(cursor.getColumnIndex(DatabaseOpenHelper.PRODUCT_UNIT_ID)));
+                map.put(DatabaseOpenHelper.PRODUCT_LAST_UPDATE, cursor.getString(cursor.getColumnIndex(DatabaseOpenHelper.PRODUCT_LAST_UPDATE)));
+                map.put(DatabaseOpenHelper.PRODUCT_INFORMATION, cursor.getString(cursor.getColumnIndex(DatabaseOpenHelper.PRODUCT_INFORMATION)));
+                map.put(DatabaseOpenHelper.PRODUCT_SUPPLIER, cursor.getString(cursor.getColumnIndex(DatabaseOpenHelper.PRODUCT_SUPPLIER)));
+
                 product.add(map);
             } while (cursor.moveToNext());
         }
         cursor.close();
-        this.database.close();
-        return product;
+        return product; // Removed database.close() to prevent premature closing
     }
-
 
     public String getProductName(String product_id) {
         String product_name = "n/a";
@@ -222,8 +259,9 @@ public class DatabaseAccess {
         Cursor cursor = this.database.rawQuery("SELECT * FROM product_cart", (String[]) null);
         if (cursor.moveToFirst() && c.moveToFirst()) {
             do {
-                double price = Double.parseDouble(cursor.getString(4));
-                double qty = (double) Integer.parseInt(cursor.getString(5));
+                double price = Double.parseDouble(cursor.getString(3));
+                double qty = Double.parseDouble(cursor.getString(4));
+//                double qty = (double) Integer.parseInt(cursor.getString(4));
                 Double.isNaN(qty);
 
 //                double totalQty = Integer.parseInt(c.getString(7));
@@ -301,11 +339,11 @@ public class DatabaseAccess {
                 HashMap<String, String> map = new HashMap<>();
                 map.put(DatabaseOpenHelper.PRODUCT_CART_ID, cursor.getString(0));
                 map.put(DatabaseOpenHelper.CART_PRODUCT_ID, cursor.getString(1));
-                map.put(DatabaseOpenHelper.CART_PRODUCT_WEIGHT, cursor.getString(2));
-                map.put(DatabaseOpenHelper.CART_PRODUCT_WEIGHT_UNIT, cursor.getString(3));
-                map.put(DatabaseOpenHelper.CART_PRODUCT_PRICE, cursor.getString(4));
-                map.put(DatabaseOpenHelper.CART_PRODUCT_QTY, cursor.getString(5));
-                map.put(DatabaseOpenHelper.CART_PRODUCT_STOCK, cursor.getString(6));
+//                map.put(DatabaseOpenHelper.CART_PRODUCT_WEIGHT, cursor.getString(2));
+                map.put(DatabaseOpenHelper.CART_PRODUCT_UNIT_ID, cursor.getString(2));
+                map.put(DatabaseOpenHelper.CART_PRODUCT_PRICE, cursor.getString(3));
+                map.put(DatabaseOpenHelper.CART_PRODUCT_QTY, cursor.getString(4));
+//                map.put(DatabaseOpenHelper.CART_PRODUCT_STOCK, cursor.getString(6));
                 product.add(map);
             } while (cursor.moveToNext());
         }
@@ -374,7 +412,7 @@ public class DatabaseAccess {
             String discount = jsonObject.getString(DatabaseOpenHelper.ORDER_LIST_DISCOUNT);
 
             contentValues = values;
-            contentValues.put(DatabaseOpenHelper.ORDER_LIST_INVOICE_ID, order_id);
+            contentValues.put(DatabaseOpenHelper.INVOICE_ID, order_id);
             contentValues.put(DatabaseOpenHelper.ORDER_LIST_DATE, order_date);
             contentValues.put(DatabaseOpenHelper.ORDER_LIST_TIME, order_time);
             contentValues.put(DatabaseOpenHelper.ORDER_LIST_TYPE, order_type);
@@ -415,13 +453,13 @@ public class DatabaseAccess {
                 String product_order_date = jo.getString(DatabaseOpenHelper.ORDER_DETAILS_ORDER_DATE);
                 try {
                     product_id = jo.getString(DatabaseOpenHelper.PRODUCT_ID);
-                    updated_stock = Integer.parseInt(jo.getString(DatabaseOpenHelper.CART_PRODUCT_STOCK)) - Integer.parseInt(product_qty);
+                    updated_stock = Integer.parseInt(jo.getString(DatabaseOpenHelper.CART_PRODUCT_QTY)) - Integer.parseInt(product_qty);
                 } catch (JSONException e2) {
                     jsonException = e2;
                     jsonException.printStackTrace();
                     this.database.close();
                 }
-                values1.put(DatabaseOpenHelper.ORDER_DETAILS_INVOICE_ID, order_id);
+                values1.put(DatabaseOpenHelper.INVOICE_ID, order_id);
                 values1.put(DatabaseOpenHelper.ORDER_DETAILS_PRODUCT_NAME, product_name);
                 values1.put(DatabaseOpenHelper.ORDER_DETAILS_PRODUCT_WEIGHT, product_weight);
                 values1.put(DatabaseOpenHelper.ORDER_DETAILS_PRODUCT_QTY, product_qty);
@@ -452,7 +490,7 @@ public class DatabaseAccess {
 //        String pending = "Pending";
         String pending = "Completed"; //use the above kana uchida kuzochinja status kuti complete or cancel
         int i;
-        int updated_stock;
+        double updated_stock;
 
         ContentValues contentValues;
         ContentValues values = new ContentValues();
@@ -470,7 +508,7 @@ public class DatabaseAccess {
             String discount = jsonObject.getString(DatabaseOpenHelper.ORDER_LIST_DISCOUNT);
 
             contentValues = values;
-            contentValues.put(DatabaseOpenHelper.ORDER_LIST_INVOICE_ID, order_id);
+            contentValues.put(DatabaseOpenHelper.INVOICE_ID, order_id);
             contentValues.put(DatabaseOpenHelper.ORDER_LIST_DATE, order_date);
             contentValues.put(DatabaseOpenHelper.ORDER_LIST_TIME, order_time);
             contentValues.put(DatabaseOpenHelper.ORDER_LIST_TYPE, order_type);
@@ -513,13 +551,14 @@ public class DatabaseAccess {
                 String product_order_date = jo.getString(DatabaseOpenHelper.ORDER_DETAILS_ORDER_DATE);
                 try {
                     product_id = jo.getString(DatabaseOpenHelper.PRODUCT_ID);
-                    updated_stock = Integer.parseInt(jo.getString(DatabaseOpenHelper.CART_PRODUCT_STOCK)) - Integer.parseInt(product_qty);
+//                    updated_stock = Integer.parseInt(jo.getString(DatabaseOpenHelper.CART_PRODUCT_QTY)) - Integer.parseInt(product_qty);
+                    updated_stock = Double.parseDouble(jo.getString(DatabaseOpenHelper.CART_PRODUCT_QTY)) - Double.parseDouble(product_qty);
                 } catch (JSONException e2) {
                     jsonException = e2;
                     jsonException.printStackTrace();
                     this.database.close();
                 }
-                values1.put(DatabaseOpenHelper.ORDER_DETAILS_INVOICE_ID, order_id);
+                values1.put(DatabaseOpenHelper.INVOICE_ID, order_id);
                 values1.put(DatabaseOpenHelper.ORDER_DETAILS_PRODUCT_NAME, product_name);
                 values1.put(DatabaseOpenHelper.ORDER_DETAILS_PRODUCT_WEIGHT, product_weight);
                 values1.put(DatabaseOpenHelper.ORDER_DETAILS_PRODUCT_QTY, product_qty);
@@ -545,29 +584,29 @@ public class DatabaseAccess {
 
     /*DATA*/
     // ProductActivity + PosActivity
+    @SuppressLint("Range")
     public ArrayList<HashMap<String, String>> getProducts() {
         ArrayList<HashMap<String, String>> product = new ArrayList<>();
         Cursor cursor = this.database.rawQuery("SELECT * FROM products ORDER BY product_id DESC", null);
         if (cursor.moveToFirst()) {
             do {
                 HashMap<String, String> map = new HashMap<>();
-                map.put(DatabaseOpenHelper.PRODUCT_ID, cursor.getString(0));
-                map.put(DatabaseOpenHelper.PRODUCT_NAME, cursor.getString(1));
-                map.put(DatabaseOpenHelper.PRODUCT_CODE, cursor.getString(2));
-                map.put(DatabaseOpenHelper.PRODUCT_CATEGORY, cursor.getString(3));
-                map.put(DatabaseOpenHelper.PRODUCT_BUY, cursor.getString(4));
-                map.put(DatabaseOpenHelper.PRODUCT_STOCK, cursor.getString(5));
-                map.put(DatabaseOpenHelper.PRODUCT_PRICE, cursor.getString(6));
-//                map.put(DatabaseOpenHelper.PRODUCT_TOTAL_QTY, cursor.getString(7));
-//                map.put(DatabaseOpenHelper.PRODUCT_DISC_QTY, cursor.getString(8));
-//                map.put(DatabaseOpenHelper.PRODUCT_WEIGHT, cursor.getString(9));
-                map.put(DatabaseOpenHelper.PRODUCT_WEIGHT_UNIT_ID, cursor.getString(7));
-                map.put(DatabaseOpenHelper.PRODUCT_LAST_UPDATE, cursor.getString(8));
-                map.put(DatabaseOpenHelper.PRODUCT_INFORMATION, cursor.getString(9));
-                map.put(DatabaseOpenHelper.PRODUCT_SUPPLIER, cursor.getString(10));
+                map.put(DatabaseOpenHelper.PRODUCT_ID, cursor.getString(cursor.getColumnIndex(DatabaseOpenHelper.PRODUCT_ID)));
+                map.put(DatabaseOpenHelper.PRODUCT_NAME, cursor.getString(cursor.getColumnIndex(DatabaseOpenHelper.PRODUCT_NAME)));
+                map.put(DatabaseOpenHelper.PRODUCT_CODE, cursor.getString(cursor.getColumnIndex(DatabaseOpenHelper.PRODUCT_CODE)));
+                map.put(DatabaseOpenHelper.PRODUCT_CATEGORY, cursor.getString(cursor.getColumnIndex(DatabaseOpenHelper.PRODUCT_CATEGORY)));
+                map.put(DatabaseOpenHelper.PRODUCT_BUY, cursor.getString(cursor.getColumnIndex(DatabaseOpenHelper.PRODUCT_BUY)));
+                map.put(DatabaseOpenHelper.PRODUCT_PRICE, cursor.getString(cursor.getColumnIndex(DatabaseOpenHelper.PRODUCT_PRICE)));
+                map.put(DatabaseOpenHelper.PRODUCT_STOCK, cursor.getString(cursor.getColumnIndex(DatabaseOpenHelper.PRODUCT_STOCK)));
+                map.put(DatabaseOpenHelper.PRODUCT_IS_WEIGHTED, cursor.getString(cursor.getColumnIndex(DatabaseOpenHelper.PRODUCT_IS_WEIGHTED)));
+                map.put(DatabaseOpenHelper.PRODUCT_UNIT_ID, cursor.getString(cursor.getColumnIndex(DatabaseOpenHelper.PRODUCT_UNIT_ID)));
+                map.put(DatabaseOpenHelper.PRODUCT_LAST_UPDATE, cursor.getString(cursor.getColumnIndex(DatabaseOpenHelper.PRODUCT_LAST_UPDATE)));
+                map.put(DatabaseOpenHelper.PRODUCT_INFORMATION, cursor.getString(cursor.getColumnIndex(DatabaseOpenHelper.PRODUCT_INFORMATION)));
+                map.put(DatabaseOpenHelper.PRODUCT_SUPPLIER, cursor.getString(cursor.getColumnIndex(DatabaseOpenHelper.PRODUCT_SUPPLIER)));
                 product.add(map);
             } while (cursor.moveToNext());
         }
+
         cursor.close();
         this.database.close();
         return product;
@@ -586,15 +625,13 @@ public class DatabaseAccess {
                 map.put(DatabaseOpenHelper.PRODUCT_CODE, cursor.getString(2));
                 map.put(DatabaseOpenHelper.PRODUCT_CATEGORY, cursor.getString(3));
                 map.put(DatabaseOpenHelper.PRODUCT_BUY, cursor.getString(4));
-                map.put(DatabaseOpenHelper.PRODUCT_STOCK, cursor.getString(5));
-                map.put(DatabaseOpenHelper.PRODUCT_PRICE, cursor.getString(6));
-//                map.put(DatabaseOpenHelper.PRODUCT_TOTAL_QTY, cursor.getString(7));
-//                map.put(DatabaseOpenHelper.PRODUCT_DISC_QTY, cursor.getString(8));
-//                map.put(DatabaseOpenHelper.PRODUCT_WEIGHT, cursor.getString(9));
-                map.put(DatabaseOpenHelper.PRODUCT_WEIGHT_UNIT_ID, cursor.getString(7));
-                map.put(DatabaseOpenHelper.PRODUCT_LAST_UPDATE, cursor.getString(8));
-                map.put(DatabaseOpenHelper.PRODUCT_INFORMATION, cursor.getString(9));
-                map.put(DatabaseOpenHelper.PRODUCT_SUPPLIER, cursor.getString(10));
+                map.put(DatabaseOpenHelper.PRODUCT_PRICE, cursor.getString(5));
+                map.put(DatabaseOpenHelper.PRODUCT_STOCK, cursor.getString(6));
+                map.put(DatabaseOpenHelper.PRODUCT_IS_WEIGHTED, cursor.getString(7));
+                map.put(DatabaseOpenHelper.PRODUCT_WEIGHT_UNIT_ID, cursor.getString(8));
+                map.put(DatabaseOpenHelper.PRODUCT_LAST_UPDATE, cursor.getString(9));
+                map.put(DatabaseOpenHelper.PRODUCT_INFORMATION, cursor.getString(10));
+                map.put(DatabaseOpenHelper.PRODUCT_SUPPLIER, cursor.getString(11));
                 product.add(map);
             } while (cursor.moveToNext());
         }
@@ -615,13 +652,12 @@ public class DatabaseAccess {
     // AddProductActivity + CategoriesActivity + PosActivity
     public ArrayList<HashMap<String, String>> getProductCategory() {
         ArrayList<HashMap<String, String>> product_category = new ArrayList<>();
-        Cursor cursor = this.database.rawQuery("SELECT * FROM product_category ORDER BY category_id DESC", (String[]) null);
+        Cursor cursor = this.database.rawQuery("SELECT * FROM "+DatabaseOpenHelper.TABLE_CATEGORY+" ORDER BY "+DatabaseOpenHelper.CATEGORY_ID+" DESC", (String[]) null);
         if (cursor.moveToFirst()) {
             do {
                 HashMap<String, String> map = new HashMap<>();
                 map.put(DatabaseOpenHelper.CATEGORY_ID, cursor.getString(0));
-                map.put(DatabaseOpenHelper.CATEGORY_UID, cursor.getString(1));
-                map.put(DatabaseOpenHelper.CATEGORY_NAME, cursor.getString(2));
+                map.put(DatabaseOpenHelper.CATEGORY_NAME, cursor.getString(1));
                 product_category.add(map);
             } while (cursor.moveToNext());
         }
@@ -681,31 +717,52 @@ public class DatabaseAccess {
         }
     }
 
-
     // AddProductActivity
-//    public boolean addProduct(String product_name, String product_code, String product_category, String product_buy, String product_stock, String product_price, String product_total_qty, String product_disc_qty, String product_weight, String weight_unit_id, String product_last_update, String product_information, String product_supplier) {
-    public boolean addProduct(String product_name, String product_code, String product_category, String product_buy, String product_stock, String product_price, String weight_unit_id, String product_last_update, String product_information, String product_supplier) {
+    public boolean addProduct(
+            String product_name,
+            String product_code,
+            String product_category,
+            String product_buy,
+            String is_weighted,        // "0" = false, "1" = true
+            String product_stock,      // unified: can be count or weight
+            String product_price,      // per unit or per kg
+            String unit_id,
+            String product_last_update,
+            String product_information,
+            String product_supplier) {
+
         ContentValues values = new ContentValues();
         values.put(DatabaseOpenHelper.PRODUCT_NAME, product_name);
         values.put(DatabaseOpenHelper.PRODUCT_CODE, product_code);
         values.put(DatabaseOpenHelper.PRODUCT_CATEGORY, product_category);
         values.put(DatabaseOpenHelper.PRODUCT_BUY, product_buy);
+        values.put(DatabaseOpenHelper.PRODUCT_IS_WEIGHTED, is_weighted);
         values.put(DatabaseOpenHelper.PRODUCT_STOCK, product_stock);
         values.put(DatabaseOpenHelper.PRODUCT_PRICE, product_price);
-//        values.put(DatabaseOpenHelper.PRODUCT_TOTAL_QTY, product_total_qty);
-//        values.put(DatabaseOpenHelper.PRODUCT_DISC_QTY, product_disc_qty);
-//        values.put(DatabaseOpenHelper.PRODUCT_WEIGHT, product_weight);
-        values.put(DatabaseOpenHelper.PRODUCT_WEIGHT_UNIT_ID, weight_unit_id);
+        values.put(DatabaseOpenHelper.PRODUCT_UNIT_ID, unit_id);
         values.put(DatabaseOpenHelper.PRODUCT_LAST_UPDATE, product_last_update);
         values.put(DatabaseOpenHelper.PRODUCT_INFORMATION, product_information);
         values.put(DatabaseOpenHelper.PRODUCT_SUPPLIER, product_supplier);
-        long check = this.database.insert("products", null, values);
-        this.database.close();
-        return check != -1;
+
+        try {
+            long check = this.database.insert(DatabaseOpenHelper.TABLE_PRODUCT, null, values);
+            return check != -1;
+        } catch (android.database.sqlite.SQLiteConstraintException e) {
+            // Gracefully handle duplicate product_name
+            Log.e("DB_ERROR", "Duplicate product_name: " + product_name, e);
+            return false;  // indicate failure without crashing
+        } catch (Exception e) {
+            // Catch any other unexpected DB errors
+            Log.e("DB_ERROR", "Error inserting product", e);
+            return false;
+        } finally {
+            this.database.close();
+        }
     }
 
+
     // EditProductActivity
-    public ArrayList<HashMap<String, String>> getProductsInfo(String product_id) {
+    public ArrayList<HashMap<String, String>> getProductsInfoDELETE(String product_id) {
         ArrayList<HashMap<String, String>> product = new ArrayList<>();
         SQLiteDatabase sqLiteDatabase = this.database;
         Cursor cursor = sqLiteDatabase.rawQuery("SELECT * FROM products WHERE product_id='" + product_id + "'", null);
@@ -717,20 +774,51 @@ public class DatabaseAccess {
                 map.put(DatabaseOpenHelper.PRODUCT_CODE, cursor.getString(2));
                 map.put(DatabaseOpenHelper.PRODUCT_CATEGORY, cursor.getString(3));
                 map.put(DatabaseOpenHelper.PRODUCT_BUY, cursor.getString(4));
-                map.put(DatabaseOpenHelper.PRODUCT_STOCK, cursor.getString(5));
-                map.put(DatabaseOpenHelper.PRODUCT_PRICE, cursor.getString(6));
-                map.put(DatabaseOpenHelper.PRODUCT_TOTAL_QTY, cursor.getString(7));
-                map.put(DatabaseOpenHelper.PRODUCT_DISC_QTY, cursor.getString(8));
-                map.put(DatabaseOpenHelper.PRODUCT_WEIGHT, cursor.getString(9));
-                map.put(DatabaseOpenHelper.PRODUCT_WEIGHT_UNIT_ID, cursor.getString(10));
-                map.put(DatabaseOpenHelper.PRODUCT_LAST_UPDATE, cursor.getString(11));
-                map.put(DatabaseOpenHelper.PRODUCT_INFORMATION, cursor.getString(12));
-                map.put(DatabaseOpenHelper.PRODUCT_SUPPLIER, cursor.getString(13));
+                map.put(DatabaseOpenHelper.PRODUCT_PRICE, cursor.getString(5));
+                map.put(DatabaseOpenHelper.PRODUCT_STOCK, cursor.getString(6));
+                map.put(DatabaseOpenHelper.PRODUCT_IS_WEIGHTED, cursor.getString(7));
+                map.put(DatabaseOpenHelper.PRODUCT_UNIT_ID, cursor.getString(8));
+                map.put(DatabaseOpenHelper.PRODUCT_LAST_UPDATE, cursor.getString(9));
+                map.put(DatabaseOpenHelper.PRODUCT_INFORMATION, cursor.getString(10));
+                map.put(DatabaseOpenHelper.PRODUCT_SUPPLIER, cursor.getString(11));
                 product.add(map);
             } while (cursor.moveToNext());
         }
         cursor.close();
         this.database.close();
+        return product;
+    }
+
+    public ArrayList<HashMap<String, String>> getProductsInfo(String product_id) {
+        ArrayList<HashMap<String, String>> product = new ArrayList<>();
+        SQLiteDatabase db = this.database;
+
+        // ✅ Use parameterized query to avoid SQL injection
+        String sql = "SELECT * FROM products WHERE product_id = ?";
+        Cursor cursor = db.rawQuery(sql, new String[]{product_id});
+
+        if (cursor.moveToFirst()) {
+            do {
+                HashMap<String, String> map = new HashMap<>();
+                // ✅ Use column names instead of hard-coded indexes
+                map.put(DatabaseOpenHelper.PRODUCT_ID, cursor.getString(cursor.getColumnIndexOrThrow(DatabaseOpenHelper.PRODUCT_ID)));
+                map.put(DatabaseOpenHelper.PRODUCT_NAME,cursor.getString(cursor.getColumnIndexOrThrow(DatabaseOpenHelper.PRODUCT_NAME)));
+                map.put(DatabaseOpenHelper.PRODUCT_CODE,cursor.getString(cursor.getColumnIndexOrThrow(DatabaseOpenHelper.PRODUCT_CODE)));
+                map.put(DatabaseOpenHelper.PRODUCT_CATEGORY, cursor.getString(cursor.getColumnIndexOrThrow(DatabaseOpenHelper.PRODUCT_CATEGORY)));
+                map.put(DatabaseOpenHelper.PRODUCT_BUY, cursor.getString(cursor.getColumnIndexOrThrow(DatabaseOpenHelper.PRODUCT_BUY)));
+                map.put(DatabaseOpenHelper.PRODUCT_PRICE, cursor.getString(cursor.getColumnIndexOrThrow(DatabaseOpenHelper.PRODUCT_PRICE)));
+                map.put(DatabaseOpenHelper.PRODUCT_STOCK,cursor.getString(cursor.getColumnIndexOrThrow(DatabaseOpenHelper.PRODUCT_STOCK)));
+                map.put(DatabaseOpenHelper.PRODUCT_IS_WEIGHTED,cursor.getString(cursor.getColumnIndexOrThrow(DatabaseOpenHelper.PRODUCT_IS_WEIGHTED)));
+                map.put(DatabaseOpenHelper.PRODUCT_UNIT_ID, cursor.getString(cursor.getColumnIndexOrThrow(DatabaseOpenHelper.PRODUCT_UNIT_ID)));
+                map.put(DatabaseOpenHelper.PRODUCT_LAST_UPDATE,cursor.getString(cursor.getColumnIndexOrThrow(DatabaseOpenHelper.PRODUCT_LAST_UPDATE)));
+                map.put(DatabaseOpenHelper.PRODUCT_INFORMATION,cursor.getString(cursor.getColumnIndexOrThrow(DatabaseOpenHelper.PRODUCT_INFORMATION)));
+                map.put(DatabaseOpenHelper.PRODUCT_SUPPLIER,  cursor.getString(cursor.getColumnIndexOrThrow(DatabaseOpenHelper.PRODUCT_SUPPLIER)));
+                product.add(map);
+            } while (cursor.moveToNext());
+        }
+
+        cursor.close();
+        db.close();
         return product;
     }
 
@@ -749,18 +837,18 @@ public class DatabaseAccess {
         return product_category;
     }
 
-    // EditProductActivity
     public String getWeightUnitName(String weight_unit_id) {
         String weight_unit_name = "n/a";
         SQLiteDatabase sqLiteDatabase = this.database;
-        Cursor cursor = sqLiteDatabase.rawQuery("SELECT * FROM product_weight WHERE weight_id=" + weight_unit_id + "", null);
+
+        Cursor cursor = sqLiteDatabase.rawQuery("SELECT * FROM product_weight WHERE weight_id = ?",new String[]{ weight_unit_id });
+
         if (cursor.moveToFirst()) {
-            do {
-                weight_unit_name = cursor.getString(2);
-            } while (cursor.moveToNext());
+            weight_unit_name = cursor.getString(2); // column index 2
         }
+
         cursor.close();
-        this.database.close();
+        sqLiteDatabase.close();
         return weight_unit_name;
     }
 
@@ -779,12 +867,6 @@ public class DatabaseAccess {
         return supplier_name;
     }
 
-
-    // Todo write proper query
-    public String getUserQualification() {
-        return "admin";
-    }
-
     // EditProductActivity
     public boolean updateProduct(String product_name, String product_code, String product_category, String product_buy, String product_stock, String product_price, String product_total_qty, String product_disc_qty, String product_weight, String weight_unit_id, String product_last_update, String product_information, String product_supplier, String product_id) {
         ContentValues values = new ContentValues();
@@ -794,10 +876,7 @@ public class DatabaseAccess {
         values.put(DatabaseOpenHelper.PRODUCT_BUY, product_buy);
         values.put(DatabaseOpenHelper.PRODUCT_STOCK, product_stock);
         values.put(DatabaseOpenHelper.PRODUCT_PRICE, product_price);
-        values.put(DatabaseOpenHelper.PRODUCT_TOTAL_QTY, product_total_qty);
-        values.put(DatabaseOpenHelper.PRODUCT_DISC_QTY, product_disc_qty);
-        values.put(DatabaseOpenHelper.PRODUCT_WEIGHT, product_weight);
-        values.put(DatabaseOpenHelper.PRODUCT_WEIGHT_UNIT_ID, weight_unit_id);
+        values.put(DatabaseOpenHelper.PRODUCT_UNIT_ID, weight_unit_id);
         values.put(DatabaseOpenHelper.PRODUCT_LAST_UPDATE, product_last_update);
         values.put(DatabaseOpenHelper.PRODUCT_INFORMATION, product_information);
         values.put(DatabaseOpenHelper.PRODUCT_SUPPLIER, product_supplier);
@@ -823,19 +902,20 @@ public class DatabaseAccess {
     // OrdersActivity
     public ArrayList<HashMap<String, String>> getOrderList() {
         ArrayList<HashMap<String, String>> orderList = new ArrayList<>();
-        Cursor cursor = this.database.rawQuery("SELECT * FROM order_list ORDER BY order_id DESC", null);
+        Cursor cursor = this.database.rawQuery("SELECT * FROM "+DatabaseOpenHelper.TABLE_ORDER_LIST+" ORDER BY order_id DESC", null);
         if (cursor.moveToFirst()) {
             do {
                 HashMap<String, String> map = new HashMap<>();
-                map.put(DatabaseOpenHelper.ORDER_LIST_INVOICE_ID, cursor.getString(1));
+                map.put(DatabaseOpenHelper.INVOICE_ID, cursor.getString(1));
                 map.put(DatabaseOpenHelper.ORDER_LIST_DATE, cursor.getString(2));
                 map.put(DatabaseOpenHelper.ORDER_LIST_TIME, cursor.getString(3));
                 map.put(DatabaseOpenHelper.ORDER_LIST_TYPE, cursor.getString(4));
                 map.put(DatabaseOpenHelper.ORDER_LIST_PAYMENT_METHOD, cursor.getString(5));
                 map.put(DatabaseOpenHelper.ORDER_LIST_CUSTOMER_NAME, cursor.getString(6));
-                map.put(DatabaseOpenHelper.ORDER_LIST_TAX, cursor.getString(7));
-                map.put(DatabaseOpenHelper.ORDER_LIST_DISCOUNT, cursor.getString(8));
-                map.put(DatabaseOpenHelper.ORDER_LIST_STATUS, cursor.getString(cursor.getColumnIndex(DatabaseOpenHelper.ORDER_LIST_STATUS)));
+                map.put(DatabaseOpenHelper.ORDER_LIST_TAX, cursor.getString(8));
+                map.put(DatabaseOpenHelper.ORDER_LIST_DISCOUNT, cursor.getString(9));
+                map.put(DatabaseOpenHelper.ORDER_LIST_STATUS, cursor.getString(10));
+                map.put(DatabaseOpenHelper.ONLINE_SYN, cursor.getString(11));
                 orderList.add(map);
             } while (cursor.moveToNext());
         }
@@ -845,6 +925,7 @@ public class DatabaseAccess {
     }
 
     // OrdersActivity
+    @SuppressLint("Range")
     public ArrayList<HashMap<String, String>> searchOrderList(String s) {
         ArrayList<HashMap<String, String>> orderList = new ArrayList<>();
         SQLiteDatabase sqLiteDatabase = this.database;
@@ -852,7 +933,7 @@ public class DatabaseAccess {
         if (cursor.moveToFirst()) {
             do {
                 HashMap<String, String> map = new HashMap<>();
-                map.put(DatabaseOpenHelper.ORDER_LIST_INVOICE_ID, cursor.getString(1));
+                map.put(DatabaseOpenHelper.INVOICE_ID, cursor.getString(1));
                 map.put(DatabaseOpenHelper.ORDER_LIST_DATE, cursor.getString(2));
                 map.put(DatabaseOpenHelper.ORDER_LIST_TIME, cursor.getString(3));
                 map.put(DatabaseOpenHelper.ORDER_LIST_TYPE, cursor.getString(4));
@@ -932,11 +1013,11 @@ public class DatabaseAccess {
         return shop_info;
     }
 
-    public ArrayList<HashMap<String, String>> getShopInformation() {
+    public ArrayList<HashMap<String, String>> getShopInformationDELETE() {
         ArrayList<HashMap<String, String>> shop_info = new ArrayList<>();
         HashMap<String, String> map = new HashMap<>();
         String[] keys = {
-                "shop_name", "shop_contact", "shop_email", "shop_address", "shop_currency", "shop_tax", "shop_website"
+                "shop_name", "shop_phone", "shop_email", "shop_address", "currency", "Tax Percent", "shop_website"
         };
         // Loop through each key and retrieve its value from the settings table
         for (String key : keys) {
@@ -955,8 +1036,44 @@ public class DatabaseAccess {
         return shop_info;
     }
 
+    // Add these methods to your DatabaseAccess class
+
+    public HashMap<String, String> getShopInformation() {
+        HashMap<String, String> map = new HashMap<>();
+
+        // Get ALL settings from the table dynamically
+        Cursor cursor = this.database.rawQuery(
+                "SELECT " + DatabaseOpenHelper.settingcol1 + ", " + DatabaseOpenHelper.settingcol2 +
+                        " FROM " + DatabaseOpenHelper.TABLE_TERMINAL_SETTINGS, null
+        );
+
+        if (cursor.moveToFirst()) {
+            do {
+                String key = cursor.getString(0);  // setting name
+                String value = cursor.getString(1); // setting value
+                map.put(key, value);
+            } while (cursor.moveToNext());
+        }
+
+        cursor.close();
+        return map;
+    }
+
+    public boolean updateSetting(String key, String value) {
+        ContentValues values = new ContentValues();
+        values.put(DatabaseOpenHelper.settingcol2, value);
+
+        int rowsAffected = this.database.update(
+                DatabaseOpenHelper.TABLE_TERMINAL_SETTINGS,
+                values,
+                DatabaseOpenHelper.settingcol1 + " = ?",
+                new String[]{key}
+        );
+
+        return rowsAffected > 0;
+    }
     // ShopInformationActivity
-    public boolean updateShopInformation(String shop_name, String shop_contact, String shop_email, String shop_address, String shop_currency, String shop_tax) {
+    public boolean updateShopInformation(String shop_name, String shop_contact, String shop_email, String shop_address, String shop_currency, String shop_tax, String shop_server_ip, String shop_server_port) {
         ContentValues values = new ContentValues();
         values.put(DatabaseOpenHelper.SHOP_NAME, shop_name);
         values.put(DatabaseOpenHelper.SHOP_CONTACT, shop_contact);
@@ -964,14 +1081,52 @@ public class DatabaseAccess {
         values.put(DatabaseOpenHelper.SHOP_ADDRESS, shop_address);
         values.put(DatabaseOpenHelper.SHOP_CURRENCY, shop_currency);
         values.put(DatabaseOpenHelper.SHOP_TAX, shop_tax);
+        values.put(DatabaseOpenHelper.SHOP_SERVER_IP, shop_server_ip);
+        values.put(DatabaseOpenHelper.SHOP_SERVER_PORT, shop_server_port);
         long check = (long) this.database.update("shop", values, "shop_id=? ", new String[]{"1"});
         this.database.close();
         return check != -1;
     }
     /*/SHOP*/
 
-    /*CATEGORIES*/
-    // CategoriesActivity
+
+
+
+    // For discrete items (count)
+    public boolean updateProductStock(String productName, int newStock) {
+        ContentValues values = new ContentValues();
+        values.put(DatabaseOpenHelper.PRODUCT_STOCK, newStock);
+
+        long check = this.database.update(
+                DatabaseOpenHelper.TABLE_PRODUCT,
+                values,
+                DatabaseOpenHelper.PRODUCT_NAME + "=?",
+                new String[]{productName}
+        );
+
+        this.database.close();
+        return check != -1;
+    }
+
+    // For weighted items (kg)
+    public boolean updateProductStockWeight(String productName, double newStockWeight) {
+        ContentValues values = new ContentValues();
+        values.put(DatabaseOpenHelper.PRODUCT_STOCK, newStockWeight);
+
+        long check = this.database.update(
+                DatabaseOpenHelper.TABLE_PRODUCT,
+                values,
+                DatabaseOpenHelper.PRODUCT_NAME + "=?",
+                new String[]{productName}
+        );
+
+        this.database.close();
+        return check > 0; // safer: update() returns number of rows affected
+    }
+
+
+
+
     public ArrayList<HashMap<String, String>> searchProductCategory(String s) {
         ArrayList<HashMap<String, String>> product_category = new ArrayList<>();
         SQLiteDatabase sqLiteDatabase = this.database;
@@ -1013,18 +1168,18 @@ public class DatabaseAccess {
         this.database.close();
         return check != -1;
     }
-    public boolean addCategory(String uuid, String name) {
+    public boolean addCategory(String id, String name) {
         ContentValues values = new ContentValues();
-        values.put(DatabaseOpenHelper.CATEGORY_UID, uuid);
+        values.put(DatabaseOpenHelper.CATEGORY_ID, id);
         values.put(DatabaseOpenHelper.CATEGORY_NAME, name);
         long check = this.database.insert(DatabaseOpenHelper.TABLE_CATEGORY, null, values);
         return check != -1;
     }
 
 
-    public boolean isCategoryExists(String categoryUUID, String categoryName) {
-        String query = "SELECT COUNT(*) FROM " + DatabaseOpenHelper.TABLE_CATEGORY + " WHERE " + DatabaseOpenHelper.CATEGORY_NAME + " = ? OR " + DatabaseOpenHelper.CATEGORY_UID + " = ?";
-        Cursor cursor = this.database.rawQuery(query, new String[]{categoryName, categoryUUID});
+    public boolean isCategoryExists(String categoryID, String categoryName) {
+        String query = "SELECT COUNT(*) FROM " + DatabaseOpenHelper.TABLE_CATEGORY + " WHERE " + DatabaseOpenHelper.CATEGORY_NAME + " = ? OR " + DatabaseOpenHelper.CATEGORY_ID + " = ?";
+        Cursor cursor = this.database.rawQuery(query, new String[]{categoryName, categoryID});
 
         if (cursor != null) {
             cursor.moveToFirst();
@@ -1165,6 +1320,7 @@ public class DatabaseAccess {
     }
 
     // ExpenseActivity + ExpenseReportActivity
+    @SuppressLint("Range")
     public ArrayList<HashMap<String, String>> getAllExpense() {
         ArrayList<HashMap<String, String>> expense = new ArrayList<>();
         Cursor cursor = this.database.rawQuery("SELECT * FROM expense ORDER BY expense_id DESC", null);
@@ -1186,6 +1342,7 @@ public class DatabaseAccess {
     }
 
     // ExpenseActivity
+    @SuppressLint("Range")
     public ArrayList<HashMap<String, String>> searchExpense(String s) {
         ArrayList<HashMap<String, String>> expense = new ArrayList<>();
         SQLiteDatabase sqLiteDatabase = this.database;
@@ -1293,6 +1450,7 @@ public class DatabaseAccess {
     }
 
     // SalesReportActivity + SalesGraphActivity
+    @SuppressLint("Range")
     public double getTotalTax(String type) {
         Cursor cursor;
         double total_tax = Utils.DOUBLE_EPSILON;

@@ -14,19 +14,18 @@ import android.view.View;
 import android.widget.EditText;
 import android.widget.ImageView;
 
+import com.aa.pos.CashierDashboard;
+import com.aa.pos.Configs;
+import com.aa.pos.DashboardActivity;
 import com.aa.pos.R;
 import com.aa.pos.adapter.WeightAdapter;
 import com.aa.pos.database.DatabaseAccess;
-import com.aa.pos.settings.SettingsActivity;
-import com.aa.pos.settings.SettingsWarehouse;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 
 import java.util.HashMap;
 import java.util.List;
 
 import es.dmoral.toasty.Toasty;
-
-import static com.aa.pos.LoginActivity.item;
 
 /*
  * Created by Ahmad Abu Hasan on 07/10/2021
@@ -115,13 +114,13 @@ public class WeightActivity extends AppCompatActivity {
 
     @Override
     public void onBackPressed() {
-        if (item.equals("Warehouse")) {
-            startActivity(new Intent(this, SettingsWarehouse.class));
+        String userType = Configs.getLoggedUserType(getApplicationContext());
+        if (userType.equals("Cashier")) {
+            startActivity(new Intent(this, CashierDashboard.class));
         } else {
-            startActivity(new Intent(this, SettingsActivity.class));
+            startActivity(new Intent(this, DashboardActivity.class));
         }
         finish();
 
-        //super.onBackPressed();
     }
 }

@@ -82,33 +82,6 @@
                     android:text="@string/weight"
                     android:textColor="#EA1D2C" />
 
-                <!--<LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:id="@+id/tv_price"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="@font/sailec_regular"
-                        android:padding="2dp"
-                        android:text="@string/price"
-                        android:textColor="#EA1D2C" />
-
-                    <TextView
-                        android:id="@+id/tv_total_cost"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginEnd="20dp"
-                        android:layout_weight="1"
-                        android:fontFamily="@font/sailec_regular"
-                        android:gravity="end"
-                        android:padding="2dp"
-                        android:text="@string/total_cost"
-                        android:textColor="#EA1D2C" />
-
-                </LinearLayout>-->
 
                 <TextView
                     android:id="@+id/tv_price"

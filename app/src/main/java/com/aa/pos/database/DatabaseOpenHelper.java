@@ -14,7 +14,6 @@ import java.io.OutputStream;
 public class DatabaseOpenHelper extends SQLiteOpenHelper {
 
     private final Context mContext;
-
     public static final String DAILY = "daily";
     public static final String MONTHLY = "monthly";
     public static final String YEARLY = "yearly";
@@ -61,7 +60,7 @@ public class DatabaseOpenHelper extends SQLiteOpenHelper {
 
     // Column order_details
     public static final String ORDER_DETAILS_ID = "order_details_id";
-    public static final String ORDER_DETAILS_INVOICE_ID = "invoice_id";
+    public static final String INVOICE_ID = "invoice_id";
     public static final String ORDER_DETAILS_PRODUCT_NAME = "product_name";
     public static final String ORDER_DETAILS_PRODUCT_WEIGHT = "product_weight";
     public static final String ORDER_DETAILS_PRODUCT_QTY = "product_qty";
@@ -71,11 +70,11 @@ public class DatabaseOpenHelper extends SQLiteOpenHelper {
 
     // Column order_list
     public static final String ORDER_LIST_ID = "order_id";
-    public static final String ORDER_LIST_INVOICE_ID = "invoice_id";
     public static final String ORDER_LIST_DATE = "order_date";
     public static final String ORDER_LIST_TIME = "order_time";
     public static final String ORDER_LIST_TYPE = "order_type";
     public static final String ORDER_LIST_PAYMENT_METHOD = "order_payment_method";
+    public static final String ORDER_LIST_PAYMENT_CURRENCY = "order_payment_currecncy";
     public static final String ORDER_LIST_CUSTOMER_NAME = "customer_name";
     public static final String ORDER_LIST_CUSTOMER_PHONE = "customer_phone";
     public static final String ORDER_LIST_TAX = "tax";
@@ -98,6 +97,8 @@ public class DatabaseOpenHelper extends SQLiteOpenHelper {
     public static final String PRODUCT_CATEGORY = "product_category";
     public static final String PRODUCT_BUY = "product_buy";
     public static final String PRODUCT_STOCK = "product_stock";
+    public static final String PRODUCT_IS_WEIGHTED = "is_weighted";
+    public static final String PRODUCT_UNIT_ID = "unit";
     public static final String PRODUCT_PRICE = "product_price";
     public static final String PRODUCT_TOTAL_QTY = "product_total_qty";
     public static final String PRODUCT_DISC_QTY = "product_disc_qty";
@@ -110,21 +111,23 @@ public class DatabaseOpenHelper extends SQLiteOpenHelper {
     // Column product_cart
     public static final String PRODUCT_CART_ID = "cart_id";
     public static final String CART_PRODUCT_ID = "product_id";
-    public static final String CART_PRODUCT_WEIGHT = "product_weight";
-    public static final String CART_PRODUCT_WEIGHT_UNIT = "product_weight_unit";
+    public static final String CART_PRODUCT_UNIT_ID = "product_weight_unit";
     public static final String CART_PRODUCT_PRICE = "product_price";
     public static final String CART_PRODUCT_QTY = "product_qty";
-    public static final String CART_PRODUCT_STOCK = "product_stock";
 
-    public static final String CART_PRODUCT_CODE = "product_code";
-    public static final String CART_PRODUCT_PACKET_NUMBER = "product_packet_number";
-    public static final String CART_PRODUCT_CURRENCY = "price_currency";
-
-
+    // temp_fiscalDayCounter table constants
+    public static final String TABLE_TEMP_FISCAL_DAY_COUNTER = "temp_fiscalDayCounter";
+    public static final String TABLE_FISCAL_DAY_COUNTER = "fiscalDayCounter";
+    public static final String FISCAL_COUNTER_ID = "counter_id";
+    public static final String FISCAL_COUNTER_TYPE = "counter_type";
+    public static final String FISCAL_CURRENCY = "currency";
+    public static final String FISCAL_TAX_PERCENT = "tax_percent";
+    public static final String FISCAL_TAX_ID = "tax_id";
+    public static final String FISCAL_MONEY_TYPE = "money_type";
+    public static final String FISCAL_VALUE = "value";
 
     // Column product_category
     public static final String CATEGORY_ID = "category_id";
-    public static final String CATEGORY_UID = "category_uuid";
     public static final String CATEGORY_NAME = "category_name";
 
     // Column product_weight
@@ -138,8 +141,10 @@ public class DatabaseOpenHelper extends SQLiteOpenHelper {
     public static final String SHOP_CONTACT = "shop_contact";
     public static final String SHOP_EMAIL = "shop_email";
     public static final String SHOP_ADDRESS = "shop_address";
-    public static final String SHOP_CURRENCY = "shop_currency";
+    public static final String SHOP_CURRENCY = "currency";
     public static final String SHOP_TAX = "shop_tax";
+    public static final String SHOP_SERVER_IP = "shop_server_ip";
+    public static final String SHOP_SERVER_PORT = "shop_server_port";
     public static final String SHOP_WEBSITE = "shop_website";
 
     // Column suppliers
@@ -165,30 +170,20 @@ public class DatabaseOpenHelper extends SQLiteOpenHelper {
 
 
     public static final String TABLE_TRANSACTIONS_DUMP = "transactions_dump";
-    public static final String TABLE_UNSYC_TRANSACTIONS = "transactions_bak";
     public static final String TRAN_ID = "DumpId";
-    public static final String TRAN_CONTACT = "ContactId";
     public static final String TRAN_CURRENCY = "Currency";
-    public static final String TRAN_CUSTOMERID = "CustomerId";
     public static final String TRAN_CUSTOMER_PHONE_NUMBER = "PhoneNumber";
     public static final String TRAN_CUSTOMER_GROWER_NUMBER = "GrowerNumber";
     public static final String TRAN_CUSTOMER_NAME = "FarmerName";
     public static final String TRAN_RATE = "Rate";
-    public static final String TRAN_MERCHANTID="MerchantId";
     public static final String TRAN_PAYMENT_METHOD="PaymentMethod";
     public static final String TRAN_REF_NUMBER = "RefNumber";
     public static final String TRAN_REGION = "Region";
-    public static final String TRAN_TERMINALID="TerminalId";
     public static final String TRAN_TIMESTAMP="Time";
     public static final String TRAN_TOTAL_PRICE = "TotalPrice";
     public static final String TRAN_ONLINEPORTION = "OnlinePortion";
     public static final String TRAN_CASHPORTION = "CashPortion";
     public static final String TRAN_LINEITEMS = "LineItems";
-    public static final String TRAN_LINE_QUANTITY = "Quantity";
-    public static final String TRAN_LINE_PRODUCTID = "SeedId";
-    public static final String TRAN_LINE_UNIT = "Unit";
-    public static final String TRAN_LINE_UNIT_PRICE = "UnitPrice";
-    public static final String TRAN_LINE_PACKET_NUMBER = "PacketNumber";
     public static final String ONLINE_SYN = "syn_online";
 
 
@@ -197,17 +192,26 @@ public class DatabaseOpenHelper extends SQLiteOpenHelper {
         this.mContext = context;
     }
 
-    // Table Create Statement
-    // customers
-    private static final String CREATE_CUSTOMERS = "CREATE TABLE " + TABLE_CUSTOMER +
-            "(" + CUSTOMER_ID + " INTEGER PRIMARY KEY AUTOINCREMENT,"
-            + CUSTOMER_NAME + " TEXT,"
-            + CUSTOMER_ADDRESS + " TEXT,"
-            + CUSTOMER_HP + " TEXT,"
-            + CUSTOMER_WA + " TEXT,"
-            + CUSTOMER_ACCOUNT + " TEXT,"
-            + CUSTOMER_INFORMATION + " TEXT,"
-            + CUSTOMER_LAST_UPDATE + " TEXT"
+    // Create table SQL
+    private static final String CREATE_TEMP_FISCAL_DAY_COUNTER = "CREATE TABLE " + TABLE_TEMP_FISCAL_DAY_COUNTER +
+            "(" + FISCAL_COUNTER_ID + " INTEGER PRIMARY KEY AUTOINCREMENT,"
+            + FISCAL_COUNTER_TYPE + " TEXT,"
+            + FISCAL_CURRENCY + " TEXT,"
+            + FISCAL_TAX_PERCENT + " REAL,"
+            + FISCAL_TAX_ID + " INTEGER,"
+            + FISCAL_MONEY_TYPE + " TEXT,"
+            + FISCAL_VALUE + " REAL"
+            + ")";
+
+    // Create table SQL
+    private static final String CREATE_FISCAL_DAY_COUNTER = "CREATE TABLE " + TABLE_FISCAL_DAY_COUNTER +
+            "(" + FISCAL_COUNTER_ID + " INTEGER PRIMARY KEY AUTOINCREMENT,"
+            + FISCAL_COUNTER_TYPE + " TEXT,"
+            + FISCAL_CURRENCY + " TEXT,"
+            + FISCAL_TAX_PERCENT + " REAL,"
+            + FISCAL_TAX_ID + " INTEGER,"
+            + FISCAL_MONEY_TYPE + " TEXT,"
+            + FISCAL_VALUE + " REAL"
             + ")";
 
     // expense
@@ -223,7 +227,7 @@ public class DatabaseOpenHelper extends SQLiteOpenHelper {
     // order_details
     private static final String CREATE_ORDER_DETAILS = "CREATE TABLE " + TABLE_ORDER_DETAILS +
             "(" + ORDER_DETAILS_ID + " INTEGER PRIMARY KEY AUTOINCREMENT,"
-            + ORDER_DETAILS_INVOICE_ID + " TEXT,"
+            + INVOICE_ID + " TEXT,"
             + ORDER_DETAILS_PRODUCT_NAME + " TEXT,"
             + ORDER_DETAILS_PRODUCT_WEIGHT + " TEXT,"
             + ORDER_DETAILS_PRODUCT_QTY + " TEXT,"
@@ -236,7 +240,7 @@ public class DatabaseOpenHelper extends SQLiteOpenHelper {
     // order_list
     private static final String CREATE_ORDER_LIST = "CREATE TABLE " + TABLE_ORDER_LIST +
             "(" + ORDER_LIST_ID + " INTEGER PRIMARY KEY AUTOINCREMENT,"
-            + ORDER_LIST_INVOICE_ID + " TEXT,"
+            + INVOICE_ID + " TEXT,"
             + ORDER_LIST_DATE + " TEXT,"
             + ORDER_LIST_TIME + " TEXT,"
             + ORDER_LIST_TYPE + " TEXT,"
@@ -263,18 +267,31 @@ public class DatabaseOpenHelper extends SQLiteOpenHelper {
             + ")";
 
     // products
+//    private static final String CREATE_PRODUCTS = "CREATE TABLE " + TABLE_PRODUCT +
+//            "(" + PRODUCT_ID + " INTEGER PRIMARY KEY AUTOINCREMENT,"
+//            + PRODUCT_NAME + " TEXT,"
+//            + PRODUCT_CODE + " TEXT,"
+//            + PRODUCT_CATEGORY + " INTEGER,"
+//            + PRODUCT_BUY + " INTEGER,"
+//            + PRODUCT_STOCK + " INTEGER,"
+//            + PRODUCT_PRICE + " INTEGER,"
+//            + PRODUCT_WEIGHT_UNIT_ID + " INTEGER,"
+//            + PRODUCT_LAST_UPDATE + " TEXT,"
+//            + PRODUCT_INFORMATION + " TEXT,"
+//            + PRODUCT_SUPPLIER + " INTEGER"
+//            + ")";
+
+
     private static final String CREATE_PRODUCTS = "CREATE TABLE " + TABLE_PRODUCT +
             "(" + PRODUCT_ID + " INTEGER PRIMARY KEY AUTOINCREMENT,"
-            + PRODUCT_NAME + " TEXT,"
+            + PRODUCT_NAME + " TEXT UNIQUE COLLATE NOCASE,"
             + PRODUCT_CODE + " TEXT,"
             + PRODUCT_CATEGORY + " INTEGER,"
-            + PRODUCT_BUY + " INTEGER,"
-            + PRODUCT_STOCK + " INTEGER,"
-            + PRODUCT_PRICE + " INTEGER,"
-//            + PRODUCT_TOTAL_QTY + " INTEGER,"
-//            + PRODUCT_DISC_QTY + " INTEGER,"
-//            + PRODUCT_WEIGHT + " INTEGER,"
-            + PRODUCT_WEIGHT_UNIT_ID + " INTEGER,"
+            + PRODUCT_BUY + " REAL,"
+            + PRODUCT_PRICE + " REAL,"
+            + PRODUCT_STOCK + " REAL,"   // unified: can be integer count or decimal weight
+            + PRODUCT_IS_WEIGHTED + " INTEGER," // 0 = false, 1 = true
+            + PRODUCT_UNIT_ID + " INTEGER,"
             + PRODUCT_LAST_UPDATE + " TEXT,"
             + PRODUCT_INFORMATION + " TEXT,"
             + PRODUCT_SUPPLIER + " INTEGER"
@@ -284,17 +301,14 @@ public class DatabaseOpenHelper extends SQLiteOpenHelper {
     private static final String CREATE_PRODUCT_CART = "CREATE TABLE " + TABLE_PRODUCT_CART +
             "(" + PRODUCT_CART_ID + " INTEGER PRIMARY KEY AUTOINCREMENT,"
             + CART_PRODUCT_ID + " TEXT,"
-            + CART_PRODUCT_WEIGHT + " TEXT,"
-            + CART_PRODUCT_WEIGHT_UNIT + " TEXT,"
-            + CART_PRODUCT_PRICE + " TEXT,"
-            + CART_PRODUCT_QTY + " TEXT,"
-            + CART_PRODUCT_STOCK + " TEXT"
+            + CART_PRODUCT_UNIT_ID + " TEXT,"
+            + CART_PRODUCT_PRICE + " REAL,"
+            + CART_PRODUCT_QTY + " REAL"
             + ")";
 
     // product_category
     private static final String CREATE_CATEGORY = "CREATE TABLE " + TABLE_CATEGORY +
-            "(" + CATEGORY_ID + " INTEGER PRIMARY KEY AUTOINCREMENT,"
-            + CATEGORY_UID + " TEXT,"
+            "(" + CATEGORY_ID + " TEXT,"
             + CATEGORY_NAME + " TEXT"
             + ")";
 
@@ -313,6 +327,8 @@ public class DatabaseOpenHelper extends SQLiteOpenHelper {
             + SHOP_EMAIL + " TEXT,"
             + SHOP_ADDRESS + " TEXT,"
             + SHOP_CURRENCY + " TEXT,"
+            + SHOP_SERVER_IP + " TEXT,"
+            + SHOP_SERVER_PORT + " TEXT,"
             + SHOP_TAX + " TEXT"
             + ")";
 
@@ -349,17 +365,18 @@ public class DatabaseOpenHelper extends SQLiteOpenHelper {
             +TRAN_RATE + " TEXT"
             + ")";
 
-
-
     private static final String CREATE_APP_SETTING = "CREATE TABLE " + TABLE_TERMINAL_SETTINGS +
             " (" + settingcol1 + " VARCHAR NOT NULL, "
             + settingcol2 + " VARCHAR NOT NULL "
             + ")";
 
-
     @Override
     public void onCreate(SQLiteDatabase db) {
         db.execSQL(CREATE_APP_SETTING);
+        db.execSQL("INSERT INTO " + TABLE_TERMINAL_SETTINGS + "("+settingcol1+", "+settingcol2+") VALUES ('receiptCounter', '1')");
+        db.execSQL("INSERT INTO " + TABLE_TERMINAL_SETTINGS + "("+settingcol1+", "+settingcol2+") VALUES ('globalReceiptNumber', '1')");
+        db.execSQL("INSERT INTO " + TABLE_TERMINAL_SETTINGS + "("+settingcol1+", "+settingcol2+") VALUES ('invoiceNumber', '1')");
+
         db.execSQL(CREATE_EXPENSE);
         db.execSQL(CREATE_ORDER_DETAILS);
         db.execSQL(CREATE_ORDER_LIST);
@@ -373,9 +390,12 @@ public class DatabaseOpenHelper extends SQLiteOpenHelper {
         db.execSQL(CREATE_PRODUCT_CART);
         db.execSQL(CREATE_CATEGORY);
         db.execSQL(CREATE_WEIGHT);
-        db.execSQL(CREATE_SHOP);
+//        db.execSQL(CREATE_SHOP);
         db.execSQL(CREATE_SUPPLIERS);
         db.execSQL(CREATE_TRANSACTION_DUMP);
+
+        db.execSQL(CREATE_TEMP_FISCAL_DAY_COUNTER);
+        db.execSQL(CREATE_FISCAL_DAY_COUNTER);
     }
 
     @Override

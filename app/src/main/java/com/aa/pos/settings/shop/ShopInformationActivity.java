@@ -3,11 +3,15 @@ package com.aa.pos.settings.shop;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.internal.view.SupportMenu;
 
+import android.annotation.SuppressLint;
 import android.content.Intent;
+import android.graphics.Color;
 import android.os.Bundle;
+import android.text.InputType;
 import android.view.MenuItem;
 import android.view.View;
 import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import com.aa.pos.R;
@@ -16,26 +20,24 @@ import com.aa.pos.database.DatabaseOpenHelper;
 import com.aa.pos.settings.SettingsActivity;
 //import com.itextpdf.text.io.PagedChannelRandomAccessSource;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import es.dmoral.toasty.Toasty;
 
 /*
- * Created by Ahmad Abu Hasan on 13/01/2021
+ * Edidited by Abu Raniya on 10/12/2025
  */
+
 
 public class ShopInformationActivity extends AppCompatActivity {
 
-    EditText editText_ShopName;
-    EditText editText_Contact;
-    EditText editText_Email;
-    EditText editText_Address;
-    EditText editText_Currency;
-    EditText editText_Tax;
-
-    TextView textView_Edit;
-    TextView textView_Update;
+    private LinearLayout settingsContainer;
+    private TextView textView_Edit;
+    private TextView textView_Update;
+    private List<SettingItem> settingItems = new ArrayList<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -46,106 +48,191 @@ public class ShopInformationActivity extends AppCompatActivity {
         getSupportActionBar().setDisplayHomeAsUpEnabled(true);
         getSupportActionBar().setTitle(R.string.shop_information);
 
-        this.editText_ShopName = findViewById(R.id.et_shop_name);
-        this.editText_Contact = findViewById(R.id.et_shop_contact);
-        this.editText_Email = findViewById(R.id.et_shop_email);
-        this.editText_Address = findViewById(R.id.et_shop_address);
-        this.editText_Currency = findViewById(R.id.et_shop_currency);
-        this.editText_Tax = findViewById(R.id.et_shop_tax);
-
+        this.settingsContainer = findViewById(R.id.settings_container);
         this.textView_Edit = findViewById(R.id.tv_shop_edit);
         this.textView_Update = findViewById(R.id.tv_shop_update);
-
-        DatabaseAccess databaseAccess = DatabaseAccess.getInstance(this);
-        databaseAccess.open();
-        List<HashMap<String, String>> shopData = databaseAccess.getShopInformation();
-
-        this.editText_ShopName.setText(shopData.get(0).get(DatabaseOpenHelper.SHOP_NAME));
-        this.editText_Contact.setText(shopData.get(0).get(DatabaseOpenHelper.SHOP_CONTACT));
-        this.editText_Email.setText(shopData.get(0).get(DatabaseOpenHelper.SHOP_EMAIL));
-        this.editText_Address.setText(shopData.get(0).get(DatabaseOpenHelper.SHOP_ADDRESS));
-        this.editText_Currency.setText(shopData.get(0).get(DatabaseOpenHelper.SHOP_CURRENCY));
-        this.editText_Tax.setText(shopData.get(0).get(DatabaseOpenHelper.SHOP_TAX));
-
-        this.editText_ShopName.setEnabled(false);
-        this.editText_Contact.setEnabled(false);
-        this.editText_Email.setEnabled(false);
-        this.editText_Address.setEnabled(false);
-        this.editText_Currency.setEnabled(false);
-        this.editText_Tax.setEnabled(false);
         this.textView_Update.setVisibility(View.GONE);
+
+        loadSettings();
 
         this.textView_Edit.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                ShopInformationActivity.this.editText_ShopName.setEnabled(true);
-                ShopInformationActivity.this.editText_Contact.setEnabled(true);
-                ShopInformationActivity.this.editText_Email.setEnabled(true);
-                ShopInformationActivity.this.editText_Address.setEnabled(true);
-                ShopInformationActivity.this.editText_Currency.setEnabled(true);
-                ShopInformationActivity.this.editText_Tax.setEnabled(true);
-
-                ShopInformationActivity.this.editText_ShopName.setTextColor(SupportMenu.CATEGORY_MASK);
-                ShopInformationActivity.this.editText_Contact.setTextColor(SupportMenu.CATEGORY_MASK);
-                ShopInformationActivity.this.editText_Email.setTextColor(SupportMenu.CATEGORY_MASK);
-                ShopInformationActivity.this.editText_Address.setTextColor(SupportMenu.CATEGORY_MASK);
-                ShopInformationActivity.this.editText_Currency.setTextColor(SupportMenu.CATEGORY_MASK);
-                ShopInformationActivity.this.editText_Tax.setTextColor(SupportMenu.CATEGORY_MASK);
-
-                ShopInformationActivity.this.textView_Edit.setVisibility(View.GONE);
-                ShopInformationActivity.this.textView_Update.setVisibility(View.VISIBLE);
+                enableEditing(true);
+                textView_Edit.setVisibility(View.GONE);
+                textView_Update.setVisibility(View.VISIBLE);
             }
         });
 
         this.textView_Update.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                String shop_name = ShopInformationActivity.this.editText_ShopName.getText().toString().trim();
-                String shop_contact = ShopInformationActivity.this.editText_Contact.getText().toString().trim();
-                String shop_email = ShopInformationActivity.this.editText_Email.getText().toString().trim();
-                String shop_address = ShopInformationActivity.this.editText_Address.getText().toString().trim();
-                String shop_currency = ShopInformationActivity.this.editText_Currency.getText().toString().trim();
-                String shop_tax = ShopInformationActivity.this.editText_Tax.getText().toString().trim();
-
-                if (shop_name.isEmpty()) {
-                    ShopInformationActivity.this.editText_ShopName.setError(ShopInformationActivity.this.getString(R.string.shop_name_cannot_be_empty));
-                    ShopInformationActivity.this.editText_ShopName.requestFocus();
-                } else if (shop_contact.isEmpty()) {
-                    ShopInformationActivity.this.editText_Contact.setError(ShopInformationActivity.this.getString(R.string.shop_contact_cannot_be_empty));
-                    ShopInformationActivity.this.editText_Contact.requestFocus();
-                } else if (shop_email.isEmpty() || !shop_email.contains("@") || !shop_email.contains(".")) {
-                    ShopInformationActivity.this.editText_Email.setError(ShopInformationActivity.this.getString(R.string.enter_valid_email));
-                    ShopInformationActivity.this.editText_Email.requestFocus();
-                } else if (shop_address.isEmpty()) {
-                    ShopInformationActivity.this.editText_Address.setError(ShopInformationActivity.this.getString(R.string.shop_address_cannot_be_empty));
-                    ShopInformationActivity.this.editText_Address.requestFocus();
-                } else if (shop_currency.isEmpty()) {
-                    ShopInformationActivity.this.editText_Currency.setError(ShopInformationActivity.this.getString(R.string.shop_currency_cannot_be_empty));
-                    ShopInformationActivity.this.editText_Currency.requestFocus();
-                } else if (shop_tax.isEmpty()) {
-                    ShopInformationActivity.this.editText_Tax.setError(ShopInformationActivity.this.getString(R.string.tax_in_percentage));
-                    ShopInformationActivity.this.editText_Tax.requestFocus();
-                } else {
-                    DatabaseAccess databaseAccess = DatabaseAccess.getInstance(ShopInformationActivity.this);
-                    databaseAccess.open();
-                    if (databaseAccess.updateShopInformation(shop_name, shop_contact, shop_email, shop_address, shop_currency, shop_tax)) {
-                        Toasty.success(ShopInformationActivity.this, (int) R.string.shop_information_updated_successfully, Toasty.LENGTH_SHORT).show();
-                        Intent intent = new Intent(ShopInformationActivity.this, SettingsActivity.class);
-                        //intent.addFlags(PagedChannelRandomAccessSource.DEFAULT_TOTAL_BUFSIZE);
-                        ShopInformationActivity.this.startActivity(intent);
-                        return;
-                    }
-                    Toasty.error(ShopInformationActivity.this, (int) R.string.failed, Toasty.LENGTH_SHORT).show();
-                }
+                updateSettings();
             }
         });
     }
 
-    public boolean onOptionsItemSelected(MenuItem item) {
-        if (item.getItemId() != android.R.id.home) {
-            return super.onOptionsItemSelected(item);
+    private void loadSettings() {
+        DatabaseAccess databaseAccess = DatabaseAccess.getInstance(this);
+        databaseAccess.open();
+        HashMap<String, String> shopData = databaseAccess.getShopInformation();
+        databaseAccess.close();
+
+        settingsContainer.removeAllViews();
+        settingItems.clear();
+
+        for (Map.Entry<String, String> entry : shopData.entrySet()) {
+            String key = entry.getKey();
+            String value = entry.getValue();
+
+            // Create a setting item view
+            View settingView = createSettingView(key, value);
+            settingsContainer.addView(settingView);
         }
-        finish();
-        return true;
+    }
+
+    private View createSettingView(String key, String value) {
+        // Create a container for this setting
+        LinearLayout container = new LinearLayout(this);
+        container.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+        );
+        params.setMargins(0, 8, 0, 8);
+        container.setLayoutParams(params);
+
+        // Create label
+        TextView label = new TextView(this);
+        label.setText(formatLabel(key));
+        label.setTextSize(14);
+        label.setTextColor(Color.GRAY);
+        container.addView(label);
+
+        // Create EditText
+        EditText editText = new EditText(this);
+        editText.setText(value);
+        editText.setEnabled(false);
+        editText.setTextColor(Color.DKGRAY);
+        editText.setTextSize(16);
+        editText.setPadding(16, 16, 16, 16);
+        editText.setBackgroundResource(android.R.drawable.edit_text);
+
+        // Set input type based on key
+        if (key.contains("email")) {
+            editText.setInputType(InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+        } else if (key.contains("phone") || key.contains("contact")) {
+            editText.setInputType(InputType.TYPE_CLASS_PHONE);
+        } else if (key.contains("tax") || key.contains("percent")) {
+            editText.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        } else if (key.contains("port")) {
+            editText.setInputType(InputType.TYPE_CLASS_NUMBER);
+        } else {
+            editText.setInputType(InputType.TYPE_CLASS_TEXT);
+        }
+
+        container.addView(editText);
+
+        // Store the setting item
+        settingItems.add(new SettingItem(key, editText));
+
+        return container;
+    }
+
+    private String formatLabel(String key) {
+        // Convert underscore/camelCase to readable format
+        String formatted = key.replace("_", " ");
+
+        // Handle camelCase
+        formatted = formatted.replaceAll("([a-z])([A-Z])", "$1 $2");
+
+        // Capitalize first letter of each word
+        String[] words = formatted.split(" ");
+        StringBuilder result = new StringBuilder();
+        for (String word : words) {
+            if (word.length() > 0) {
+                result.append(Character.toUpperCase(word.charAt(0)))
+                        .append(word.substring(1).toLowerCase())
+                        .append(" ");
+            }
+        }
+        return result.toString().trim();
+    }
+
+    @SuppressLint("RestrictedApi")
+    private void enableEditing(boolean enable) {
+        for (SettingItem item : settingItems) {
+            item.editText.setEnabled(enable);
+            if (enable) {
+                item.editText.setTextColor(SupportMenu.CATEGORY_MASK);
+            } else {
+                item.editText.setTextColor(Color.DKGRAY);
+            }
+        }
+    }
+
+    private void updateSettings() {
+        // Validate all fields
+        for (SettingItem item : settingItems) {
+            String value = item.editText.getText().toString().trim();
+            String key = item.key;
+
+            if (value.isEmpty()) {
+                item.editText.setError(formatLabel(key) + " cannot be empty");
+                item.editText.requestFocus();
+                return;
+            }
+
+            // Email validation
+            if (key.contains("email") && (!value.contains("@") || !value.contains("."))) {
+                item.editText.setError("Enter valid email");
+                item.editText.requestFocus();
+                return;
+            }
+        }
+
+        // Update all settings in database
+        DatabaseAccess databaseAccess = DatabaseAccess.getInstance(this);
+        databaseAccess.open();
+
+        boolean allUpdated = true;
+        for (SettingItem item : settingItems) {
+            String value = item.editText.getText().toString().trim();
+            boolean updated = databaseAccess.updateSetting(item.key, value);
+            if (!updated) {
+                allUpdated = false;
+            }
+        }
+
+        databaseAccess.close();
+
+        if (allUpdated) {
+            Toasty.success(this, R.string.shop_information_updated_successfully, Toasty.LENGTH_SHORT).show();
+            enableEditing(false);
+            textView_Update.setVisibility(View.GONE);
+            textView_Edit.setVisibility(View.VISIBLE);
+        } else {
+            Toasty.error(this, R.string.failed, Toasty.LENGTH_SHORT).show();
+        }
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(MenuItem item) {
+        if (item.getItemId() == android.R.id.home) {
+            finish();
+            return true;
+        }
+        return super.onOptionsItemSelected(item);
+    }
+
+    // Helper class to store setting items
+    private static class SettingItem {
+        String key;
+        EditText editText;
+
+        SettingItem(String key, EditText editText) {
+            this.key = key;
+            this.editText = editText;
+        }
     }
 }

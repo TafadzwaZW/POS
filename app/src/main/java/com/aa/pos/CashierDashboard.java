@@ -22,7 +22,6 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.cardview.widget.CardView;
 
 import com.aa.pos.cashier.PosActivity;
-import com.aa.pos.customers.CustomersActivity;
 import com.aa.pos.expense.ExpenseActivity;
 import com.aa.pos.print.OrdersActivity;
 import com.karumi.dexter.Dexter;
@@ -49,7 +48,10 @@ public class CashierDashboard extends AppCompatActivity {
     CardView cardView_kasir;
     CardView cardView_print;
     CardView cardView_expense;
-    CardView cardView_customers;
+    CardView cardView_data;
+    CardView cardView_settings;
+    CardView cardView_report;
+    CardView cardView_suppliers;
 
     TextView tvUserType;
     ImageView imgLogout;
@@ -58,7 +60,7 @@ public class CashierDashboard extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_cashier_dashboard);
+        setContentView(R.layout.activity_dashboard);
 
         Objects.requireNonNull(getSupportActionBar()).hide();
 
@@ -68,13 +70,16 @@ public class CashierDashboard extends AppCompatActivity {
 
         imageView_Profile = findViewById(R.id.profile);
 
-        this.cardView_kaca = findViewById(R.id.card_kaca);
-        this.cardView_pigura = findViewById(R.id.card_pigura);
 
         this.cardView_kasir = findViewById(R.id.card_kasir);
         this.cardView_print = findViewById(R.id.card_print);
         this.cardView_expense = findViewById(R.id.card_expense);
-        this.cardView_customers = findViewById(R.id.card_customers);
+
+//        this.cardView_kaca = findViewById(R.id.card_kaca);
+        this.cardView_data = findViewById(R.id.card_data);
+        this.cardView_settings = findViewById(R.id.card_settings);
+        this.cardView_report = findViewById(R.id.card_report);
+        this.cardView_suppliers = findViewById(R.id.card_suppliers);
 
         if (Build.VERSION.SDK_INT >= 23) {
             requestPermission();
@@ -83,22 +88,26 @@ public class CashierDashboard extends AppCompatActivity {
         this.imageView_Profile.setOnClickListener(v -> {
             Intent i = new Intent();
             i.setAction(Intent.ACTION_VIEW);
-            i.setData(Uri.parse("https://github.com/eby8zevin"));
+            i.setData(Uri.parse("https://github.com/TafadzwaZW"));
             startActivity(i);
         });
 
-        tvUserType.setText(getResources().getString(R.string.welcome) + " Kasir");
+        tvUserType.setText(getResources().getString(R.string.welcome) + " Till Cashier");
 
-        this.cardView_kaca.setVisibility(View.GONE);
-        this.cardView_pigura.setVisibility(View.GONE);
+        this.cardView_data.setVisibility(View.GONE);
+        this.cardView_settings.setVisibility(View.GONE);
+        this.cardView_report.setVisibility(View.GONE);
+        this.cardView_suppliers.setVisibility(View.GONE);
         this.progressBar.setVisibility(View.GONE);
 
         this.cardView_kasir.setOnClickListener(v -> CashierDashboard.this.startActivity(new Intent(CashierDashboard.this, PosActivity.class)));
         this.cardView_print.setOnClickListener(v -> CashierDashboard.this.startActivity(new Intent(CashierDashboard.this, OrdersActivity.class)));
         this.cardView_expense.setOnClickListener(v -> CashierDashboard.this.startActivity(new Intent(CashierDashboard.this, ExpenseActivity.class)));
-        this.cardView_customers.setOnClickListener(v -> CashierDashboard.this.startActivity(new Intent(CashierDashboard.this, CustomersActivity.class)));
 
         logout();
+
+
+        Configs.loadProducts(getApplicationContext());
     }
 
     private void requestPermission() {
@@ -166,6 +175,7 @@ public class CashierDashboard extends AppCompatActivity {
     }
 
     public void onBackPressed() {
+        super.onBackPressed();
         if (back_pressed + 2000 > System.currentTimeMillis()) {
             finishAffinity();
         } else {

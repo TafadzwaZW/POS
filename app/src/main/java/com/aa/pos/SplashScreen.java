@@ -10,6 +10,7 @@ import androidx.work.PeriodicWorkRequest;
 import androidx.work.WorkManager;
 
 import com.aa.pos.database.DatabaseAccess;
+import com.aa.pos.database.DatabaseOpenHelper;
 import com.aa.pos.transactions.TransactionManager;
 import com.aa.pos.utils.TransactionWorker;
 import com.google.android.gms.auth.api.credentials.CredentialsApi;
@@ -31,31 +32,22 @@ public class SplashScreen extends AppCompatActivity {
 
         myDabas.open();
 
-        loadTerminalHostNetwork("192.168.15.109", "8000");
-
+        loadTerminalHostNetwork(Configs.SERVER_IP, Configs.SERVER_PORT);
         upLoadTransactions();
-
         scheduleTransactionWork();
 
-        Configs.logStaff("loading some staff");
-
-
-        Configs.loadSuppliers(getApplicationContext());
-        Configs.loadCategories(getApplicationContext());
-        Configs.loadUnits(getApplicationContext());
-        Configs.loadProducts(getApplicationContext());
-        Configs.loadSettings(getApplicationContext());
+        Configs.loadAllDetails(getApplicationContext()); // loadSuppliers //loadCategories //loadUnits //loadProducts //loadSettings
 
         new Handler().postDelayed(new Runnable() {
             public void run() {
                 String userType = Configs.getLoggedUserType(getApplicationContext());
 
-                if (userType.equals("Admin")) {
+                if (userType.equals("Administrator")) {
                     Intent intent = new Intent(SplashScreen.this, DashboardActivity.class);
                     startActivity(intent);
                     finish();
                 }
-                else if (userType.equals("Cashier")) { //User is not logged in, redirect to LoginActivity
+                else if (userType.equals("Till Cashier")) { //User is not logged in, redirect to LoginActivity
                     Intent intent = new Intent(SplashScreen.this, CashierDashboard.class);
                     startActivity(intent);
                 }
@@ -84,12 +76,13 @@ public class SplashScreen extends AppCompatActivity {
 
     private void loadTerminalHostNetwork(String ip, String port) {
         try {
-            String saved_ip =  myDabas.getSetting("host_ip");
+            String saved_ip =  myDabas.getSetting("Server IP");
             if (saved_ip.equals("")) {
-                String msg = myDabas.setSetting("host_ip", ip);
+                String msg = myDabas.setSetting("Server IP", ip);
                 Configs.logStaff(msg);
-                msg = myDabas.setSetting("host_port", port);
+                msg = myDabas.setSetting("Server Port", port);
                 Configs.logStaff(msg);
+
             } else
                 Configs.logStaff("host params are already set");
         } catch (Exception e) {
@@ -100,6 +93,7 @@ public class SplashScreen extends AppCompatActivity {
 
     private void upLoadTransactions() {
         TransactionManager.getInstance().upLoadTransactions(getApplicationContext());
+        TransactionManager.getInstance().bulkUploadTransactions(getApplicationContext());
 //        TransactionManager.getInstance().upLoadTransactionsBack(getApplicationContext());
     }
 

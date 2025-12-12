@@ -28,6 +28,7 @@ import java.math.BigDecimal;
 import java.net.CookieHandler;
 import java.net.CookieManager;
 import java.net.HttpCookie;
+import java.text.DecimalFormat;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -209,91 +210,33 @@ public class TransactionManager {
 //        VolleySingleton.getInstance(context).getRequestQueue().getCache().remove( Configs.createMainURL(context) + url);
 //
 //    }
+
     @SuppressLint("Range")
     public void upLoadTransactions(Context context) {
-        myDabas=DatabaseAccess.getInstance(context);
-        Cursor cursor = myDabas.getUnsyncedInvoices();
-        if (cursor.moveToFirst()) {
-            do {
-                saveTransaction(
-                        context,
-                        "OG",
-                        cursor.getString(cursor.getColumnIndex(DatabaseOpenHelper.ORDER_LIST_ID)),
-                        cursor.getString(cursor.getColumnIndex(DatabaseOpenHelper.ORDER_LIST_INVOICE_ID)),
-                        cursor.getString(cursor.getColumnIndex(DatabaseOpenHelper.ORDER_LIST_DATE)),
-                        cursor.getString(cursor.getColumnIndex(DatabaseOpenHelper.ORDER_LIST_TIME)),
-                        cursor.getString(cursor.getColumnIndex(DatabaseOpenHelper.ORDER_LIST_TYPE)),
-                        cursor.getString(cursor.getColumnIndex(DatabaseOpenHelper.ORDER_LIST_PAYMENT_METHOD)),
-                        cursor.getString(cursor.getColumnIndex(DatabaseOpenHelper.ORDER_LIST_CUSTOMER_NAME)),
-                        cursor.getString(cursor.getColumnIndex(DatabaseOpenHelper.ORDER_LIST_CUSTOMER_PHONE)),
-                        cursor.getString(cursor.getColumnIndex(DatabaseOpenHelper.ORDER_LIST_TAX)),
-                        cursor.getString(cursor.getColumnIndex(DatabaseOpenHelper.ORDER_LIST_DISCOUNT)),
-                        cursor.getString(cursor.getColumnIndex(DatabaseOpenHelper.ORDER_LIST_STATUS)),
-                        cursor.getString(cursor.getColumnIndex(DatabaseOpenHelper.TRAN_CASHIER))
-                );
-            } while (cursor.moveToNext());
-        }
+//        myDabas=DatabaseAccess.getInstance(context);
+//        Cursor cursor = myDabas.getUnsyncedInvoices();
+//        if (cursor.moveToFirst()) {
+//            do {
+//                saveTransaction(
+//                        context,
+//                        "OG",
+//                        cursor.getString(cursor.getColumnIndex(DatabaseOpenHelper.ORDER_LIST_ID)),
+//                        cursor.getString(cursor.getColumnIndex(DatabaseOpenHelper.INVOICE_ID)),
+//                        cursor.getString(cursor.getColumnIndex(DatabaseOpenHelper.ORDER_LIST_DATE)),
+//                        cursor.getString(cursor.getColumnIndex(DatabaseOpenHelper.ORDER_LIST_TIME)),
+//                        cursor.getString(cursor.getColumnIndex(DatabaseOpenHelper.ORDER_LIST_TYPE)),
+//                        cursor.getString(cursor.getColumnIndex(DatabaseOpenHelper.ORDER_LIST_PAYMENT_METHOD)),
+//                        cursor.getString(cursor.getColumnIndex(DatabaseOpenHelper.ORDER_LIST_CUSTOMER_NAME)),
+//                        cursor.getString(cursor.getColumnIndex(DatabaseOpenHelper.ORDER_LIST_CUSTOMER_PHONE)),
+//                        cursor.getString(cursor.getColumnIndex(DatabaseOpenHelper.ORDER_LIST_TAX)),
+//                        cursor.getString(cursor.getColumnIndex(DatabaseOpenHelper.ORDER_LIST_DISCOUNT)),
+//                        cursor.getString(cursor.getColumnIndex(DatabaseOpenHelper.ORDER_LIST_STATUS)),
+//                        cursor.getString(cursor.getColumnIndex(DatabaseOpenHelper.TRAN_CASHIER))
+//                );
+//            } while (cursor.moveToNext());
+//        }
     }
-
-    private void saveTransactionOld(final Context context, String table,
-                                 String order_id, String invoice_id, String order_date, String order_time, String order_type, String order_payment_method, String customer_name,
-                                 String customer_phone, String tax, String discount, String order_status, String cashier) {
-        myDabas=DatabaseAccess.getInstance(context);
-        StringRequest stringRequest = new StringRequest(Request.Method.POST, Configs.createMainURL(context) + URL_SAVING_TRANSACTIONS,
-                new Response.Listener<String>() {
-                    @Override
-                    public void onResponse(String response) {
-                        Configs.logStaff("saved happeooooooooooo");
-                        try {
-                            JSONObject obj = new JSONObject(response);
-                            if (!obj.getBoolean("error")) {
-                                if(table =="OG")
-                                    myDabas.updateInvoiceSyncStatus(order_id);
-                                else if(table=="BAK")
-                                    myDabas.deleteInvoice(order_id);
-                            }
-                        } catch (JSONException e) {
-                            e.printStackTrace();
-                        }
-                    }
-                },
-                new Response.ErrorListener() {
-                    @Override
-                    public void onErrorResponse(VolleyError error) {
-                        Configs.logStaff("failed connecting shamwari yangu on  " + Configs.createMainURL(context) + URL_SAVING_TRANSACTIONS);
-                        Configs.logStaff("Error on volley sending transactions "+error.getMessage());
-                    }
-                }) {
-
-            @Override
-            protected Map<String, String> getParams() throws AuthFailureError {
-                Map<String, String> params = new HashMap<>();
-                params.put("order_id", order_id);
-                params.put("invoice_id", invoice_id);
-                params.put("order_date", order_date);
-                params.put("order_time", order_time);
-                params.put("order_type", order_type);
-                params.put("order_payment_method", order_payment_method);
-                params.put("customer_name", customer_name);
-                params.put("customer_phone", customer_phone);
-                params.put("tax", tax);
-                params.put("discount", discount);
-                params.put("order_status", order_status);
-                params.put("cashier", cashier);
-                return params;
-            }
-        };
-
-//        VolleySingleton.getInstance(context).addToRequestQueue(stringRequest);
-
-
-        Volley.newRequestQueue(context).add(stringRequest);
-        VolleySingleton.getInstance(context).getRequestQueue().getCache().remove(Configs.createMainURL(context) + URL_SAVING_TRANSACTIONS);
-
-    }
-
-
-    private void saveTransaction(final Context context, String table,
+    private void saveTransactionOLD(final Context context, String table,
                                  String order_id, String invoice_id, String order_date, String order_time, String order_type, String order_payment_method, String customer_name,
                                  String customer_phone, String tax, String discount, String order_status, String cashier) {
         myDabas = DatabaseAccess.getInstance(context);
@@ -353,4 +296,145 @@ public class TransactionManager {
         Volley.newRequestQueue(context).add(jsonObjectRequest);
         VolleySingleton.getInstance(context).getRequestQueue().getCache().remove(Configs.createMainURL(context) + URL_SAVING_TRANSACTIONS);
     }
+
+    @SuppressLint("Range")
+    public void bulkUploadTransactions(Context context) {
+
+        DecimalFormat df = new DecimalFormat("#.##"); // max 2 decimals
+
+        myDabas = DatabaseAccess.getInstance(context);
+        myDabas.open();
+        Cursor cursor = myDabas.getUnsyncedInvoices();
+
+        if (cursor == null || cursor.getCount() == 0) {
+            // No unsynced invoices → don’t send request
+            cursor.close();
+            Configs.logStaff("No unsynced invoices, skipping bulk upload.");
+            return;
+        }
+
+        JSONArray invoicesArray = new JSONArray();
+
+        if (cursor.moveToFirst()) {
+            do {
+                JSONObject invoiceObj = new JSONObject();
+                try {
+                    String order_id = cursor.getString(cursor.getColumnIndex(DatabaseOpenHelper.ORDER_LIST_ID));
+                    String invoice_id = cursor.getString(cursor.getColumnIndex(DatabaseOpenHelper.INVOICE_ID));
+
+                    // Invoice header
+                    invoiceObj.put("order_id", order_id);
+                    invoiceObj.put("invoice_id", invoice_id);
+                    invoiceObj.put("order_date", cursor.getString(cursor.getColumnIndex(DatabaseOpenHelper.ORDER_LIST_DATE)));
+                    invoiceObj.put("order_time", cursor.getString(cursor.getColumnIndex(DatabaseOpenHelper.ORDER_LIST_TIME)));
+                    invoiceObj.put("order_type", cursor.getString(cursor.getColumnIndex(DatabaseOpenHelper.ORDER_LIST_TYPE)));
+                    invoiceObj.put("order_payment_method", cursor.getString(cursor.getColumnIndex(DatabaseOpenHelper.ORDER_LIST_PAYMENT_METHOD)));
+                    invoiceObj.put("customer_name", cursor.getString(cursor.getColumnIndex(DatabaseOpenHelper.ORDER_LIST_CUSTOMER_NAME)));
+                    invoiceObj.put("customer_phone", cursor.getString(cursor.getColumnIndex(DatabaseOpenHelper.ORDER_LIST_CUSTOMER_PHONE)));
+                    invoiceObj.put("tax", cursor.getString(cursor.getColumnIndex(DatabaseOpenHelper.ORDER_LIST_TAX)));
+                    invoiceObj.put("discount", cursor.getString(cursor.getColumnIndex(DatabaseOpenHelper.ORDER_LIST_DISCOUNT)));
+                    invoiceObj.put("order_status", cursor.getString(cursor.getColumnIndex(DatabaseOpenHelper.ORDER_LIST_STATUS)));
+                    invoiceObj.put("cashier", cursor.getString(cursor.getColumnIndex(DatabaseOpenHelper.TRAN_CASHIER)));
+
+                    // Line items
+                    JSONArray itemsArray = new JSONArray();
+                    Cursor detailsCursor = myDabas.getInvoiceDetails(invoice_id);
+                    if (detailsCursor.moveToFirst()) {
+                        do {
+                            JSONObject item = new JSONObject();
+                            item.put("order_details_id", detailsCursor.getString(detailsCursor.getColumnIndex(DatabaseOpenHelper.ORDER_DETAILS_ID)));
+                            item.put("product_name", detailsCursor.getString(detailsCursor.getColumnIndex(DatabaseOpenHelper.ORDER_DETAILS_PRODUCT_NAME)));
+                            item.put("product_qty", detailsCursor.getString(detailsCursor.getColumnIndex(DatabaseOpenHelper.ORDER_DETAILS_PRODUCT_QTY)));
+                            item.put("product_qty", df.format(Double.parseDouble(detailsCursor.getString(detailsCursor.getColumnIndex(DatabaseOpenHelper.ORDER_DETAILS_PRODUCT_QTY))) ));
+                            item.put("product_price", detailsCursor.getString(detailsCursor.getColumnIndex(DatabaseOpenHelper.ORDER_DETAILS_PRODUCT_PRICE)));
+                            item.put("order_status", detailsCursor.getString(detailsCursor.getColumnIndex(DatabaseOpenHelper.ORDER_DETAILS_ORDER_STATUS)));
+                            itemsArray.put(item);
+                        } while (detailsCursor.moveToNext());
+                    }
+                    detailsCursor.close();
+
+                    invoiceObj.put("items", itemsArray);
+
+                    invoicesArray.put(invoiceObj);
+
+                } catch (JSONException e) {
+                    e.printStackTrace();
+                }
+            } while (cursor.moveToNext());
+        }
+        cursor.close();
+
+
+
+
+        // Only send if invoicesArray has data
+        if (invoicesArray.length() > 0) {
+            // Send bulk JSON
+            JSONObject payload = new JSONObject();
+            try {
+                payload.put("invoices", invoicesArray);
+            } catch (JSONException e) {
+                e.printStackTrace();
+            }
+
+            JsonObjectRequest jsonObjectRequest = new JsonObjectRequest(
+                    Request.Method.POST,
+                    Configs.createMainURL(context) + Configs.URL_SAVING_BULK_TRANSACTIONS,
+                    payload,
+                    response -> {
+                        try {
+                            System.out.println("Bulk upload success: " + response.toString());
+
+                            // Update invoice sync status
+                            JSONArray savedInvoices = response.getJSONArray("saved");
+                            for (int i = 0; i < savedInvoices.length(); i++) {
+                                String savedOrderId = savedInvoices.getString(i);
+                                myDabas.open();
+                                myDabas.updateInvoiceSyncStatus(savedOrderId);
+                            }
+
+
+                            // ✅ Update product stock levels
+                            JSONArray updatedProducts = response.getJSONArray("updated_products");
+                            for (int j = 0; j < updatedProducts.length(); j++) {
+                                JSONObject productObj = updatedProducts.getJSONObject(j);
+                                String productName = productObj.getString("product_name");
+                                boolean isWeighted = productObj.getBoolean("is_weighted");
+
+                                if (isWeighted) {
+                                    double newStock = productObj.getDouble("new_stock");
+                                    myDabas.open();
+                                    boolean u = myDabas.updateProductStockWeight(productName, newStock);
+                                    Configs.logStaff("Update " + productName + " with : "+newStock +" :" + u);
+                                } else {
+                                    int newStock = productObj.getInt("new_stock");
+                                    myDabas.open();
+                                    boolean u = myDabas.updateProductStock(productName, newStock);
+                                    Configs.logStaff("Update " + productName + " with : "+newStock +" :"+ u);
+                                }
+                            }
+
+
+
+                        } catch (JSONException e) {
+                            e.printStackTrace();
+                        }
+                    },
+                    error -> Configs.logStaff("Bulk upload failed: " + error.getMessage())
+            ) {
+                @Override
+                public Map<String, String> getHeaders() throws AuthFailureError {
+                    Map<String, String> headers = new HashMap<>();
+                    headers.put("Content-Type", "application/json");
+                    return headers;
+                }
+            };
+
+            Volley.newRequestQueue(context).add(jsonObjectRequest);
+        }
+    }
+
+
+
 }
+
