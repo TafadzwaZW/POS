@@ -44,6 +44,8 @@ public class Configs {
     public static final String URL_RESCUE_TRANSACTIONS = "api/save-rescue-transactions.json";
     public static final String URL_SAVING_TRANSACTIONS = "save-transactions/";
     public static final String URL_SAVING_BULK_TRANSACTIONS = "save-bulk-transactions/";
+    public static final String URL_BACKUP_UPLOAD_TERMINAL_DB = "backup-upload-pos-db/";
+    public static final String URL_BACKUP_DOWNLOAD_TERMINAL_DB = "backup-download-pos-db/";
     public static final String DEVICE_ID = "22303";
 
 

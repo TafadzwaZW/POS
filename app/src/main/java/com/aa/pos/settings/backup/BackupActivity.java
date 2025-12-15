@@ -1,57 +1,45 @@
 package com.aa.pos.settings.backup;
 
 import android.app.ProgressDialog;
-import android.content.Intent;
-import android.os.Build;
+import android.content.Context;
 import android.os.Bundle;
 import android.os.Environment;
 import android.os.Handler;
-import android.util.Log;
+import android.os.Looper;
 import android.view.MenuItem;
 import android.view.View;
-import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.cardview.widget.CardView;
 
+import com.aa.pos.Configs;
+import com.aa.pos.CustomHttpStack;
 import com.aa.pos.R;
+import com.aa.pos.database.DatabaseAccess;
 import com.aa.pos.database.DatabaseOpenHelper;
-import com.ajts.androidmads.library.SQLiteToExcel;
-import com.google.android.gms.drive.DriveId;
-import com.google.android.gms.drive.OpenFileActivityOptions;
-//import com.obsez.android.lib.filechooser.ChooserDialog;
+
+import com.android.volley.Request;
+import com.android.volley.RequestQueue;
+import com.android.volley.toolbox.StringRequest;
+import com.android.volley.toolbox.Volley;
+
+import org.json.JSONObject;
 
 import java.io.File;
+import java.io.FileOutputStream;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
 
 import es.dmoral.toasty.Toasty;
 
-/*
- * Created by Ahmad Abu Hasan on 08/05/2021
- */
-
 public class BackupActivity extends AppCompatActivity {
 
-    private static final String TAG = "Google Drive Activity";
+    CardView cardBackupToDjango;
+    CardView cardRestoreFromDjango;
 
-    public static final int REQUEST_CODE_SIGN_IN = 0;
-    public static final int REQUEST_CODE_OPENING = 1;
-    public static final int REQUEST_CODE_CREATION = 2;
-    public static final int REQUEST_CODE_PERMISSIONS = 2;
-
-    //variable for decide if i need to do a backup or a restore.
-    //True stands for backup, False for restore
-    private boolean isBackup = true;
-
-    private BackupActivity activity;
-
-    private LocalBackup localBackup;
-    private RemoteBackup remoteBackup;
-
-    CardView cardView_LocalBackUp;
-    CardView cardView_LocalImport;
-    CardView cardView_ExportToExcel;
-    CardView cardView_BackupToDrive;
-    CardView cardView_ImportFromDrive;
     ProgressDialog loading;
 
     @Override
@@ -61,179 +49,158 @@ public class BackupActivity extends AppCompatActivity {
 
         getSupportActionBar().setHomeButtonEnabled(true);
         getSupportActionBar().setDisplayHomeAsUpEnabled(true);
-        getSupportActionBar().setTitle(R.string.data_backup);
+        getSupportActionBar().setTitle("Data Backup");
 
-        this.cardView_LocalBackUp = findViewById(R.id.card_local_backup);
-        this.cardView_LocalImport = findViewById(R.id.card_local_db_import);
-        this.cardView_ExportToExcel = findViewById(R.id.card_export_to_excel);
-        this.cardView_BackupToDrive = findViewById(R.id.card_backup_to_drive);
-        this.cardView_ImportFromDrive = findViewById(R.id.card_import_from_drive);
+        cardBackupToDjango = findViewById(R.id.card_backup_to_django);
+        cardRestoreFromDjango = findViewById(R.id.card_restore_from_django);
 
-        this.cardView_BackupToDrive.setVisibility(View.GONE);
-        this.cardView_ImportFromDrive.setVisibility(View.GONE);
-
-        this.activity = this;
-        this.localBackup = new LocalBackup(this);
-        this.remoteBackup = new RemoteBackup(this);
-        final DatabaseOpenHelper db = new DatabaseOpenHelper(getApplicationContext());
-
-        if (Build.VERSION.SDK_INT >= 23) {
-            Permissions.verifyStoragePermissions(this);
-        }
-
-        this.cardView_LocalBackUp.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                BackupActivity.this.localBackup.performBackup(db, Environment.getExternalStorageDirectory() + File.separator + "Skripsi/");
-                //https://github.com/prof18/Database-Backup-Restore
-                //String outFileName = Environment.getExternalStorageDirectory() + File.separator + getResources().getString(R.string.app_name) + File.separator;
-                //localBackup.performBackup(db, outFileName);
-            }
-        });
-
-        this.cardView_LocalImport.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                BackupActivity.this.localBackup.performRestore(new DatabaseOpenHelper(BackupActivity.this.getApplicationContext()));
-                //https://github.com/prof18/Database-Backup-Restore
-                //localBackup.performRestore(db);
-            }
-        });
-
-        this.cardView_ExportToExcel.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                BackupActivity.this.folderChooser();
-            }
-        });
-
-        this.cardView_BackupToDrive.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                BackupActivity.this.isBackup = true;
-                BackupActivity.this.remoteBackup.connectToDrive(BackupActivity.this.isBackup);
-                //https://github.com/prof18/Database-Backup-Restore
-                //isBackup = true;
-                //remoteBackup.connectToDrive(isBackup);
-            }
-        });
-
-        this.cardView_ImportFromDrive.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                BackupActivity.this.isBackup = false;
-                BackupActivity.this.remoteBackup.connectToDrive(BackupActivity.this.isBackup);
-                //https://github.com/prof18/Database-Backup-Restore
-                //isBackup = false;
-                //remoteBackup.connectToDrive(isBackup);
-            }
-        });
+        cardBackupToDjango.setOnClickListener(v -> backupToDjango());
+        cardRestoreFromDjango.setOnClickListener(v -> restoreFromDjango());
     }
 
-    public boolean onOptionsItemSelected(MenuItem item) {
-        if (item.getItemId() != android.R.id.home) {
-            return super.onOptionsItemSelected(item);
-        }
-        finish();
-        return true;
-    }
-
-    public void folderChooser() {
-//        new ChooserDialog((Activity) this).displayPath(true).withFilter(true, false, new String[0])
-//                .withChosenListener(new ChooserDialog.Result() {
-//
-//                    @Override
-//                    public void onChoosePath(String path, File pathFile) {
-//                        BackupActivity.this.onExport(path);
-//                        Log.d("path", path);
-//                    }
-//                }).build().show();
-    }
-
-    public void onExport(String path) {
-        String directory_path = path;
-        File file = new File(path);
-        if (!file.exists()) {
-            file.mkdirs();
-        }
-        new SQLiteToExcel(getApplicationContext(), DatabaseOpenHelper.DATABASE_NAME, directory_path)
-                .exportAllTables("Skripsi_AllData.xls", new SQLiteToExcel.ExportListener() {
-
-                    @Override
-                    public void onStart() {
-                        BackupActivity.this.loading = new ProgressDialog(BackupActivity.this);
-                        BackupActivity.this.loading.setMessage(BackupActivity.this.getString(R.string.data_exporting_please_wait));
-                        BackupActivity.this.loading.setCancelable(false);
-                        BackupActivity.this.loading.show();
-                    }
-
-                    @Override
-                    public void onCompleted(String filePath) {
-                        new Handler().postDelayed(new Runnable() {
-                            public void run() {
-                                BackupActivity.this.loading.dismiss();
-                                Toasty.success(BackupActivity.this, (int) R.string.data_successfully_exported, Toasty.LENGTH_SHORT).show();
-                            }
-                        }, 5000);
-                    }
-
-                    @Override
-                    public void onError(Exception e) {
-                        BackupActivity.this.loading.dismiss();
-                        Toasty.error(BackupActivity.this, (int) R.string.data_export_fail, Toasty.LENGTH_SHORT).show();
-                    }
-                });
-    }
-
-    /*public void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == 0) {
-            Log.i(TAG, "Sign in request code");
-            if (resultCode == -1) {
-                this.remoteBackup.connectToDrive(this.isBackup);
-            }
-        } else if (requestCode != 1) {
-            if (requestCode == 2 && resultCode == -1) {
-                Log.i(TAG, "Backup successfully saved.");
-                Toasty.success(this, (int) R.string.backup_successfully_loaded, 0).show();
-            }
-        } else if (resultCode == -1) {
-            this.remoteBackup.mOpenItemTaskSource.setResult((DriveId) data.getParcelableExtra("response_drive_id"));
-        } else {
-            this.remoteBackup.mOpenItemTaskSource.setException(new RuntimeException("Unable to open file"));
-        }
-    }*/
-
-    //https://github.com/prof18/Database-Backup-Restore
     @Override
-    protected void onActivityResult(final int requestCode, final int resultCode, final Intent data) {
-        super.onActivityResult(requestCode, resultCode, data); //Added
-        switch (requestCode) {
-
-            case REQUEST_CODE_SIGN_IN:
-                Log.i(TAG, "Sign in request code");
-                // Called after user is signed in.
-                if (resultCode == RESULT_OK) {
-                    remoteBackup.connectToDrive(isBackup);
-                }
-                break;
-
-            case REQUEST_CODE_CREATION:
-                // Called after a file is saved to Drive.
-                if (resultCode == RESULT_OK) {
-                    Log.i(TAG, "Backup successfully saved.");
-                    Toast.makeText(this, "Backup successufly loaded!", Toast.LENGTH_SHORT).show();
-                }
-                break;
-
-            case REQUEST_CODE_OPENING:
-                if (resultCode == RESULT_OK) {
-                    DriveId driveId = data.getParcelableExtra(
-                            OpenFileActivityOptions.EXTRA_RESPONSE_DRIVE_ID);
-                    remoteBackup.mOpenItemTaskSource.setResult(driveId);
-                } else {
-                    remoteBackup.mOpenItemTaskSource.setException(new RuntimeException("Unable to open file"));
-                }
+    public boolean onOptionsItemSelected(MenuItem item) {
+        if (item.getItemId() == android.R.id.home) {
+            finish();
+            return true;
         }
+        return super.onOptionsItemSelected(item);
     }
+
+    // ------------------------------------------------------------
+    // ✅ STEP 1: BACKUP TO DJANGO
+    // ------------------------------------------------------------
+    private void backupToDjango() {
+        Context context = BackupActivity.this;
+
+        DatabaseAccess dbAccess = DatabaseAccess.getInstance(context);
+        dbAccess.open();
+
+        String shopName = dbAccess.getSetting("shop_name");
+        if (shopName == null || shopName.isEmpty()) {
+            Toasty.error(context, "Shop name not set", Toasty.LENGTH_SHORT).show();
+            dbAccess.close();
+            return;
+        }
+
+        String timestamp = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(new Date());
+        String backupName = shopName + "_" + timestamp + ".db";
+
+        dbAccess.setSetting("db_backup", backupName);
+        dbAccess.close();
+
+        File dbFile = context.getDatabasePath(DatabaseOpenHelper.DATABASE_NAME);
+        if (!dbFile.exists()) {
+            Toasty.error(context, "Database file not found", Toasty.LENGTH_SHORT).show();
+            return;
+        }
+
+        loading = ProgressDialog.show(context, "", "Uploading backup...", true, false);
+
+        Map<String, String> params = new HashMap<>();
+        params.put("shop_name", shopName);
+        params.put("db_backup_name", backupName);
+
+        VolleyMultipartRequest request = new VolleyMultipartRequest(
+                Request.Method.POST,
+                Configs.createMainURL(context) + Configs.URL_BACKUP_UPLOAD_TERMINAL_DB,
+                params,
+                response -> {
+                    loading.dismiss();
+                    Toasty.success(context, "Backup uploaded!", Toasty.LENGTH_SHORT).show();
+                },
+                error -> {
+                    loading.dismiss();
+                    Toasty.error(context, "Upload failed", Toasty.LENGTH_SHORT).show();
+                },
+                dbFile
+        );
+
+//        Volley.newRequestQueue(context).add(request);
+
+        Volley.newRequestQueue(context, new CustomHttpStack()).add(request);
+    }
+
+    // ------------------------------------------------------------
+    // ✅ STEP 2: RESTORE FROM DJANGO
+    // ------------------------------------------------------------
+    private void restoreFromDjango() {
+        Context context = BackupActivity.this;
+
+        DatabaseAccess dbAccess = DatabaseAccess.getInstance(context);
+        dbAccess.open();
+        String shopName = dbAccess.getSetting("shop_name");
+        dbAccess.close();
+
+        if (shopName == null || shopName.isEmpty()) {
+            Toasty.error(context, "Shop name not set", Toasty.LENGTH_SHORT).show();
+            return;
+        }
+
+        loading = ProgressDialog.show(context, "", "Checking backup...", true, false);
+
+//        String url = Configs.createMainURL(getApplicationContext()) + Configs.URL_BACKUP_DOWNLOAD_TERMINAL_DB + shopName + "/";
+        String encodedShopName = shopName.replace(" ", "%20");
+
+        String url = Configs.createMainURL(getApplicationContext())
+                + Configs.URL_BACKUP_DOWNLOAD_TERMINAL_DB
+                + encodedShopName + "/";
+
+
+
+        StringRequest request = new StringRequest(Request.Method.GET, url,
+                response -> {
+                    try {
+                        Configs.logStaff("response---------: " + response);
+                        JSONObject json = new JSONObject(response);
+                        String fileUrl = json.getString("file_url");
+                        downloadBackupFile(fileUrl);
+                    } catch (Exception e) {
+                        loading.dismiss();
+                        Toasty.error(context, "Parse error", Toasty.LENGTH_SHORT).show();
+                    }
+                },
+                error -> {
+                    loading.dismiss();
+                    Toasty.error(context, "No backup found", Toasty.LENGTH_SHORT).show();
+                });
+
+        Volley.newRequestQueue(context).add(request);
+    }
+
+    // ------------------------------------------------------------
+    // ✅ STEP 3: DOWNLOAD BACKUP FILE
+    // ------------------------------------------------------------
+
+    private void downloadBackupFile(String fileUrl) {
+        Context context = BackupActivity.this;
+
+        ByteRequest request = new ByteRequest(Request.Method.GET, fileUrl,
+                response -> {
+                    try {
+                        File dbFile = context.getDatabasePath(DatabaseOpenHelper.DATABASE_NAME);
+
+                        // VERY IMPORTANT: close DB before overwriting
+                        DatabaseAccess.getInstance(context).close();
+
+                        FileOutputStream fos = new FileOutputStream(dbFile);
+                        fos.write(response);
+                        fos.close();
+
+                        loading.dismiss();
+                        Toasty.success(context, "Database restored. Restart app.", Toasty.LENGTH_LONG).show();
+
+                    } catch (Exception e) {
+                        loading.dismiss();
+                        Toasty.error(context, "Restore failed", Toasty.LENGTH_SHORT).show();
+                    }
+                },
+                error -> {
+                    loading.dismiss();
+                    Toasty.error(context, "Download failed", Toasty.LENGTH_SHORT).show();
+                });
+
+        Volley.newRequestQueue(context).add(request);
+    }
+
 }
